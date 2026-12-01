@@ -1,3 +1,4 @@
+import { payloadCipher } from '../notifications/crypto.js';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
 dotenv.config({
@@ -27,6 +28,24 @@ export function parseEnv(source = process.env) {
     throw new Error(
       'API mode requires IDENTITY_RATE_SECRET (32 random bytes encoded as hexadecimal)',
     );
-  return { port, nodeEnv, webOrigin, apiMode, identityRateSecret };
+  let outboxKeys;
+  try {
+    outboxKeys = source.OUTBOX_KEYS_JSON
+      ? JSON.parse(source.OUTBOX_KEYS_JSON)
+      : undefined;
+  } catch {
+    throw new Error('Invalid outbox encryption configuration');
+  }
+  const outboxKeyId = source.OUTBOX_KEY_ID;
+  payloadCipher({ outboxKeyId, outboxKeys });
+  return {
+    port,
+    nodeEnv,
+    webOrigin,
+    apiMode,
+    identityRateSecret,
+    outboxKeyId,
+    outboxKeys,
+  };
 }
 export const env = parseEnv();

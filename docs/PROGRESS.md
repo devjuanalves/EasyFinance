@@ -1,6 +1,6 @@
 # Progress
 
-Current block: **Block 10C — security and operational hardening locally validated**. Earlier dated entries below are historical. See [the current security/operations report](BLOCK10C_SECURITY_OPERATIONS.md) for validation and remaining production blockers.
+Current block: **Block 10E — transactional email infrastructure**. Earlier entries are historical. See [the current report](BLOCK10E_EMAIL_DELIVERY.md) for local validation and remaining production prerequisites.
 
 ## Completed
 
@@ -206,3 +206,9 @@ Final Block 10C results: **236 Vitest, 8 infrastructure, 134 live API/security, 
 Block 10D adds password-reset and email-verification proof lifecycles, account security events, shared database throttling and supporting React forms. Real email delivery remains explicitly unavailable; only isolated in-process test transports are supported. The original 34-table foundation is preserved with three additive identity tables. API startup now requires the server-only `IDENTITY_RATE_SECRET`; fresh CI bootstrap generates it. See [Block 10D identity security](BLOCK10D_IDENTITY_SECURITY.md) for contracts, migration/grants, security boundaries, validation results and production blockers. Prior block reports are historical results, not evidence for this block.
 
 Block 10D local validation is complete: 241 Vitest, 152 live API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser tests passed. Both builds, lint, formatting, Prisma, health/readiness, audit (zero known vulnerabilities), upgrade/restore preservation and 49 asset hashes passed. External email, retention jobs and hosted CI remain pending; no production readiness is claimed. Changes remain uncommitted on `feat/backend-10d`.
+
+## Block 10E — durable identity notification outbox
+
+Block 10E adds one encrypted PostgreSQL outbox (38 application tables), atomic identity proof scheduling, bounded leased processing, retry/idempotency semantics, a restricted worker role and explicit expiry/retention maintenance. Real email remains disabled; only injected test transports are supported. Existing identity routes remain unchanged and queued acknowledgments do not claim delivery. No developer-database migration or external provider was enabled. See [Block 10E email delivery](BLOCK10E_EMAIL_DELIVERY.md) for configuration, lifecycle, security limitations, preservation and exact local validation results.
+
+Block 10E local validation completed on 1 December 2026: **247 Vitest, 168 live API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser tests passed (565 total)**. Both production builds, lint, formatting, Prisma validation/generation/status, health/readiness, syntax and preservation checks passed. A compatible cross-spawn lockfile update resolved the new advisory; final npm audit reports zero known vulnerabilities. Seeded upgrade and encrypted-outbox backup/restore passed on isolated fictional databases. All 49 assets and seven baseline database files are preserved. Hosted CI, provider approval and production operations remain pending. Work remains uncommitted on `feat/backend-10e`; no developer-database migration or real email occurred.

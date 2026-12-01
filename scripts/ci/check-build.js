@@ -11,7 +11,11 @@ const prohibited = [
   'Download the React DevTools',
   'react_stack_bottom_frame',
 ];
-for (const key of ['DATABASE_URL', 'API_DATABASE_URL']) {
+for (const key of [
+  'DATABASE_URL',
+  'API_DATABASE_URL',
+  'NOTIFICATION_DATABASE_URL',
+]) {
   if (process.env[key]) {
     prohibited.push(process.env[key]);
     try {

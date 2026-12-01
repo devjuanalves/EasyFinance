@@ -1,3 +1,5 @@
+import { deliveryWorker } from '../src/notifications/worker.js';
+import { createWorkerClient } from '../src/notifications/client.js';
 import 'dotenv/config';
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +16,13 @@ import { createApp } from '../src/app.js';
 const db = createRuntimeClient(),
   other = createRuntimeClient(),
   admin = disposableClient();
-const config = { nodeEnv: 'test', webOrigin: 'http://localhost:5173' };
+const config = {
+  nodeEnv: 'test',
+  webOrigin: 'http://localhost:5173',
+  outboxKeyId: 'test',
+  outboxKeys: { test: randomBytes(32).toString('hex') },
+};
+const workerDb = createWorkerClient();
 const password = 'Fictional-identity-password-123!';
 async function fixture() {
   const auth = authentication(db),
@@ -31,9 +39,18 @@ async function fixture() {
     kind: 'test',
     send: async (m) => {
       messages.push(m);
+      return { accepted: true };
     },
   };
-  const service = identityService(db, config, transport);
+  const original = identityService(db, config, transport);
+  const worker = deliveryWorker(workerDb, config, transport);
+  const service = { ...original };
+  for (const method of ['requestReset', 'requestVerification'])
+    service[method] = async (...args) => {
+      const result = await original[method](...args);
+      await worker.runOnce(50);
+      return result;
+    };
   return { email, actor, service, messages, transport, auth, login };
 }
 const raw = (f) => new URL(f.messages.at(-1).text.split('\n')[1]).hash.slice(7);
@@ -42,6 +59,7 @@ after(async () => {
     db.$disconnect(),
     other.$disconnect(),
     admin.$disconnect(),
+    workerDb.$disconnect(),
   ]);
 });
 test('reset stores only a purpose-bound hash and revokes every session atomically', async () => {
@@ -174,10 +192,20 @@ test('failed transport invalidates proof without leaking failure or token', asyn
     service = identityService(db, config, {
       kind: 'test',
       send: async () => {
-        throw new Error('private-provider-data');
+        throw Object.assign(new Error('private-provider-data'), {
+          category: 'permanent',
+        });
       },
     });
   const response = await service.requestReset(f.email);
+  await deliveryWorker(workerDb, config, {
+    kind: 'test',
+    send: async () => {
+      throw Object.assign(new Error('private-provider-data'), {
+        category: 'permanent',
+      });
+    },
+  }).runOnce(50);
   assert.equal(
     JSON.stringify(response).includes('private-provider-data'),
     false,
@@ -337,7 +365,378 @@ test('reset HTTP responses and operational logs never contain proof tokens', asy
     .set('X-EasyFinance-CSRF', '1')
     .send({ email: f.email })
     .expect(200);
+  await deliveryWorker(workerDb, config, f.transport).runOnce(50);
   assert.equal(JSON.stringify(r.body).includes(raw(f)), false);
   assert.equal(r.headers['cache-control'], 'no-store');
   assert.equal(r.headers['referrer-policy'], 'no-referrer');
+});
+
+// Block 10E: same isolated test process avoids competing test transports consuming
+// each other's fictional messages. Independent worker clients still exercise races.
+async function queued() {
+  const f = await fixture();
+  const queuedService = identityService(db, config, f.transport);
+  await queuedService.requestReset(f.email);
+  const row = await db.notificationOutbox.findFirst({
+    where: { userId: f.actor.userId },
+    orderBy: { createdAt: 'desc' },
+  });
+  return { ...f, row, queuedService };
+}
+const readOutbox = (id) => db.notificationOutbox.findUnique({ where: { id } });
+const eligible = (id) =>
+  admin.notificationOutbox.update({
+    where: { id },
+    data: { eligibleAt: new Date(Date.now() - 1000) },
+  });
+test('outbox creation is durable and stores authenticated ciphertext, not recipients or proof', async () => {
+  const f = await queued();
+  assert.equal(f.row.state, 'pending');
+  assert.equal(f.messages.length, 0);
+  assert.equal(JSON.stringify(f.row).includes(f.email), false);
+  const { payloadCipher } = await import('../src/notifications/crypto.js');
+  const payload = payloadCipher(config).open(f.row);
+  const proof = await db.passwordResetToken.findUnique({
+    where: { id: f.row.resetTokenId },
+  });
+  assert.equal(proof.tokenHash, tokenHash('reset:' + payload.token));
+  assert.equal(f.row.nonce.length, 12);
+  assert.equal(f.row.tag.length, 16);
+  await deliveryWorker(workerDb, config, f.transport).runOnce();
+  const done = await readOutbox(f.row.id);
+  assert.equal(done.state, 'accepted');
+  assert.equal(done.ciphertext, null);
+  assert.equal(done.nonce, null);
+});
+test('token and notification insertion roll back together', async () => {
+  const f = await fixture(),
+    hash = randomBytes(32).toString('hex');
+  const { notificationQueue } = await import('../src/notifications/outbox.js');
+  await assert.rejects(
+    db.$transaction(async (tx) => {
+      const proof = await tx.passwordResetToken.create({
+        data: {
+          userId: f.actor.userId,
+          tokenHash: hash,
+          expiresAt: new Date(Date.now() + 60000),
+        },
+      });
+      await notificationQueue(config).enqueue(
+        tx,
+        proof,
+        'reset',
+        f.email,
+        randomBytes(32).toString('hex'),
+      );
+      throw new Error('Rollback fixture');
+    }),
+  );
+  assert.equal(
+    await db.passwordResetToken.count({ where: { tokenHash: hash } }),
+    0,
+  );
+  assert.equal(
+    await db.notificationOutbox.count({ where: { userId: f.actor.userId } }),
+    0,
+  );
+});
+test('missing or invalid encryption fails closed without issuing proof', async () => {
+  const f = await fixture();
+  await assert.rejects(
+    identityService(
+      db,
+      { nodeEnv: 'test', webOrigin: config.webOrigin },
+      f.transport,
+    ).requestReset(f.email),
+    { code: 'DELIVERY_UNAVAILABLE' },
+  );
+  assert.throws(() =>
+    identityService(
+      db,
+      { ...config, outboxKeys: { test: 'bad' } },
+      f.transport,
+    ),
+  );
+  assert.equal(
+    await db.passwordResetToken.count({ where: { userId: f.actor.userId } }),
+    0,
+  );
+});
+test('independent concurrent workers acknowledge a queued message once', async () => {
+  const f = await queued(),
+    worker2 = createWorkerClient();
+  try {
+    await Promise.all([
+      deliveryWorker(workerDb, config, f.transport).runOnce(),
+      deliveryWorker(worker2, config, f.transport).runOnce(),
+    ]);
+  } finally {
+    await worker2.$disconnect();
+  }
+  assert.equal(f.messages.length, 1);
+  assert.equal((await readOutbox(f.row.id)).attempts, 1);
+});
+test('a crashed claim is recovered only after its lease expires', async () => {
+  const f = await queued();
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: {
+      state: 'processing',
+      attempts: 1,
+      leaseOwner: randomUUID(),
+      leaseUntil: new Date(Date.now() + 30000),
+    },
+  });
+  assert.equal(
+    (await deliveryWorker(workerDb, config, f.transport).runOnce()).processed,
+    0,
+  );
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: { leaseUntil: new Date(Date.now() - 1000) },
+  });
+  await deliveryWorker(workerDb, config, f.transport).runOnce();
+  const row = await readOutbox(f.row.id);
+  assert.equal(row.state, 'accepted');
+  assert.equal(row.leaseRecoveries, 1);
+  assert.equal(row.attempts, 2);
+});
+test('temporary errors retry with backoff then stop at the attempt bound', async () => {
+  const f = await queued();
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: { maxAttempts: 2 },
+  });
+  const worker = deliveryWorker(workerDb, config, {
+    kind: 'test',
+    send: async () => {
+      throw new Error('private provider detail');
+    },
+  });
+  await worker.runOnce();
+  const first = await readOutbox(f.row.id);
+  assert.equal(first.state, 'pending');
+  assert.equal(first.failure, 'temporary');
+  assert.ok(first.eligibleAt > new Date());
+  assert.equal((await worker.runOnce()).processed, 0);
+  await eligible(f.row.id);
+  await worker.runOnce();
+  const last = await readOutbox(f.row.id);
+  assert.equal(last.state, 'failed');
+  assert.equal(last.attempts, 2);
+  assert.equal(last.ciphertext, null);
+  assert.ok(
+    (
+      await db.passwordResetToken.findUnique({
+        where: { id: last.resetTokenId },
+      })
+    ).usedAt,
+  );
+  assert.equal(JSON.stringify(last).includes('private provider detail'), false);
+});
+test('adapter acceptance with lost acknowledgment can retry with a stable idempotency key', async () => {
+  const f = await queued(),
+    { memoryAdapter } = await import('../src/notifications/test-adapter.js');
+  const memory = memoryAdapter(config);
+  let first = true;
+  const transport = {
+    kind: 'test',
+    send: async (m) => {
+      const response = await memory.send(m);
+      if (first) {
+        first = false;
+        throw new Error('Acknowledgment lost');
+      }
+      return response;
+    },
+  };
+  await deliveryWorker(workerDb, config, transport).runOnce();
+  await eligible(f.row.id);
+  await deliveryWorker(workerDb, config, transport).runOnce();
+  assert.equal(memory.messages.length, 1);
+  assert.equal(memory.messages[0].idempotencyKey, f.row.id);
+  assert.equal((await readOutbox(f.row.id)).state, 'accepted');
+});
+test('an adapter that does not acknowledge cannot produce accepted state', async () => {
+  const f = await queued();
+  await deliveryWorker(workerDb, config, {
+    kind: 'test',
+    send: async () => {},
+  }).runOnce();
+  assert.equal((await readOutbox(f.row.id)).state, 'pending');
+  await eligible(f.row.id);
+  await deliveryWorker(workerDb, config, f.transport).runOnce();
+});
+test('expired or consumed proof is never delivered from the queue', async () => {
+  for (const expired of [false, true]) {
+    const f = await queued();
+    await admin.passwordResetToken.update({
+      where: { id: f.row.resetTokenId },
+      data: expired
+        ? {
+            createdAt: new Date(Date.now() - 60000),
+            expiresAt: new Date(Date.now() - 1000),
+          }
+        : { usedAt: new Date() },
+    });
+    await deliveryWorker(workerDb, config, f.transport).runOnce();
+    assert.equal(f.messages.length, 0);
+    assert.equal(
+      (await readOutbox(f.row.id)).state,
+      expired ? 'expired' : 'cancelled',
+    );
+  }
+});
+test('tampering and unavailable rotation keys fail without dispatch or raw error disclosure', async () => {
+  for (const missing of [false, true]) {
+    const f = await queued();
+    if (!missing)
+      await admin.notificationOutbox.update({
+        where: { id: f.row.id },
+        data: { tag: Buffer.alloc(16) },
+      });
+    const c = missing
+      ? {
+          ...config,
+          outboxKeyId: 'new',
+          outboxKeys: { new: randomBytes(32).toString('hex') },
+        }
+      : config;
+    await deliveryWorker(workerDb, c, f.transport).runOnce();
+    assert.equal(f.messages.length, 0);
+    const row = await readOutbox(f.row.id);
+    assert.equal(row.state, 'failed');
+    assert.equal(row.failure, 'crypto');
+    assert.equal(row.ciphertext, null);
+  }
+});
+test('disabled worker does not claim or silently acknowledge a message', async () => {
+  const f = await queued();
+  const worker = deliveryWorker(workerDb, config);
+  assert.deepEqual(await worker.runOnce(), { processed: 0, disabled: true });
+  assert.equal((await readOutbox(f.row.id)).attempts, 0);
+  await deliveryWorker(workerDb, config, f.transport).runOnce();
+});
+test('worker stop drains the active batch and prevents new claims', async () => {
+  const f = await queued();
+  let entered, release;
+  const started = new Promise((r) => {
+      entered = r;
+    }),
+    gate = new Promise((r) => {
+      release = r;
+    });
+  const worker = deliveryWorker(workerDb, config, {
+    kind: 'test',
+    send: async () => {
+      entered();
+      await gate;
+      return { accepted: true };
+    },
+  });
+  const running = worker.runOnce();
+  await started;
+  const stopped = worker.stop();
+  release();
+  await running;
+  await stopped;
+  assert.deepEqual(await worker.runOnce(), { processed: 0, stopped: true });
+  assert.equal((await readOutbox(f.row.id)).state, 'accepted');
+});
+test('outbox diagnostics omit identities and worker cannot access financial data or credentials', async () => {
+  const { deliveryMetrics } = await import('../src/notifications/worker.js');
+  const metrics = await deliveryMetrics(workerDb);
+  assert.ok(metrics.states.length);
+  assert.ok(metrics.oldestPendingSeconds >= 0);
+  assert.equal(JSON.stringify(metrics).includes('@'), false);
+  await assert.rejects(
+    workerDb.$queryRaw`SELECT password_hash FROM users LIMIT 0`,
+  );
+  await assert.rejects(workerDb.$queryRaw`SELECT id FROM transactions LIMIT 0`);
+  await assert.rejects(
+    workerDb.$executeRaw`DELETE FROM notification_outbox WHERE false`,
+  );
+  await assert.rejects(
+    db.$executeRaw`UPDATE notification_outbox SET state='failed' WHERE false`,
+  );
+  await assert.rejects(
+    db.$queryRaw`SELECT ef_lock_notification_identity(${randomUUID()}::uuid)`,
+  );
+});
+test('worker database failure propagates without pretending to process and batch bounds hold', async () => {
+  const worker = deliveryWorker(
+    {
+      $transaction: async () => {
+        throw new Error('offline');
+      },
+    },
+    config,
+    { kind: 'test', send: async () => ({ accepted: true }) },
+  );
+  await assert.rejects(worker.runOnce(), /offline/);
+  await assert.rejects(worker.runOnce(51), /Batch size/);
+  await worker.stop();
+});
+test('adapter timeout aborts the attempt and leaves a bounded retry without claiming acceptance', async () => {
+  const f = await queued();
+  let signal;
+  await deliveryWorker(workerDb, config, {
+    kind: 'test',
+    send: (message) => {
+      signal = message.signal;
+      return new Promise(() => {});
+    },
+  }).runOnce();
+  const row = await readOutbox(f.row.id);
+  assert.equal(signal.aborted, true);
+  assert.equal(row.state, 'pending');
+  assert.equal(row.failure, 'timeout');
+  assert.equal(row.attempts, 1);
+  await admin.notificationOutbox.update({
+    where: { id: row.id },
+    data: { eligibleAt: new Date(0) },
+  });
+  await deliveryWorker(workerDb, config, f.transport).runOnce();
+});
+test('disabled-transport maintenance expires payloads and retains active leases', async () => {
+  const { expireDeliveryPayloads, pruneDeliveryHistory } =
+    await import('../src/notifications/worker.js');
+  const f = await queued();
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: {
+      createdAt: new Date(Date.now() - 120000),
+      expiresAt: new Date(Date.now() - 60000),
+    },
+  });
+  await expireDeliveryPayloads(workerDb);
+  const row = await readOutbox(f.row.id);
+  assert.equal(row.state, 'expired');
+  assert.equal(row.ciphertext, null);
+  assert.equal(f.messages.length, 0);
+  const leased = await queued();
+  await admin.notificationOutbox.update({
+    where: { id: leased.row.id },
+    data: {
+      createdAt: new Date(Date.now() - 120000),
+      expiresAt: new Date(Date.now() - 60000),
+      state: 'processing',
+      leaseOwner: randomUUID(),
+      leaseUntil: new Date(Date.now() + 30000),
+    },
+  });
+  await expireDeliveryPayloads(workerDb);
+  assert.equal((await readOutbox(leased.row.id)).state, 'processing');
+  await admin.notificationOutbox.update({
+    where: { id: leased.row.id },
+    data: { leaseUntil: new Date(0) },
+  });
+  await expireDeliveryPayloads(workerDb);
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: { completedAt: new Date(Date.now() - 31 * 86400000) },
+  });
+  await pruneDeliveryHistory(admin);
+  assert.equal(await readOutbox(f.row.id), null);
+  assert.ok(await readOutbox(leased.row.id));
 });

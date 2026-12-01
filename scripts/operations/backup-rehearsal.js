@@ -1,10 +1,11 @@
 // Creates two NEW databases; never dumps, resets or restores the configured database.
 import 'dotenv/config';
 import pg from 'pg';
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes, randomUUID, createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync, readFileSync, chmodSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
+import { payloadCipher } from '../../apps/api/src/notifications/crypto.js';
 import { rehearsalTarget } from './backup-safety.js';
 const url = rehearsalTarget(process.env);
 const suffix = randomBytes(6).toString('hex');
@@ -62,7 +63,7 @@ const snapshot = async (name) => {
         "SELECT count(*)::int AS n FROM users WHERE email NOT LIKE '%@example.test' OR password_hash IS NOT NULL",
       )
     ).rows[0].n;
-    if (invalid || counts.users !== 1 || tables.length !== 38)
+    if (invalid || counts.users !== 1 || tables.length !== 39)
       throw new Error('Fictional fixture or table verification failed.');
     const definitions = (
       await db.query(
@@ -94,6 +95,58 @@ try {
   const env = { ...process.env, DATABASE_URL: databaseUrl(sourceName) };
   run(process.execPath, ['database/scripts/prisma.js', 'deploy'], env);
   run(process.execPath, ['database/prisma/seed.js'], env);
+  // A real encrypted fictional payload verifies more than an empty outbox table.
+  const cipher = payloadCipher({
+    outboxKeyId: 'rehearsal',
+    outboxKeys: { rehearsal: randomBytes(32).toString('hex') },
+  });
+  const source = new pg.Client({ connectionString: databaseUrl(sourceName) });
+  await source.connect();
+  let message;
+  const payload = {
+    email: 'backup@example.test',
+    token: randomBytes(32).toString('hex'),
+  };
+  try {
+    const user = (await source.query('SELECT id FROM users LIMIT 1')).rows[0];
+    message = {
+      id: randomUUID(),
+      userId: user.id,
+      resetTokenId: randomUUID(),
+      type: 'reset',
+      expiresAt: new Date(Date.now() + 900000),
+    };
+    const sealed = cipher.seal(message, payload);
+    await source.query('BEGIN');
+    await source.query(
+      'INSERT INTO password_reset_tokens(id,updated_at,token_hash,expires_at,user_id) VALUES($1,CURRENT_TIMESTAMP,$2,$3,$4)',
+      [
+        message.resetTokenId,
+        createHash('sha256')
+          .update('reset:' + payload.token)
+          .digest('hex'),
+        message.expiresAt,
+        user.id,
+      ],
+    );
+    await source.query(
+      'INSERT INTO notification_outbox(id,user_id,reset_token_id,type,expires_at,key_id,nonce,ciphertext,tag) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)',
+      [
+        message.id,
+        message.userId,
+        message.resetTokenId,
+        message.type,
+        message.expiresAt,
+        sealed.keyId,
+        sealed.nonce,
+        sealed.ciphertext,
+        sealed.tag,
+      ],
+    );
+    await source.query('COMMIT');
+  } finally {
+    await source.end();
+  }
   const before = await snapshot(sourceName);
   const pgEnv = {
     ...process.env,
@@ -127,6 +180,25 @@ try {
     ],
     pgEnv,
   );
+  const restored = new pg.Client({
+    connectionString: databaseUrl(restoreName),
+  });
+  await restored.connect();
+  try {
+    const r = (
+      await restored.query(
+        'SELECT key_id,nonce,ciphertext,tag FROM notification_outbox WHERE id=$1',
+        [message.id],
+      )
+    ).rows[0];
+    if (
+      JSON.stringify(cipher.open({ ...message, ...r, keyId: r.key_id })) !==
+      JSON.stringify(payload)
+    )
+      throw new Error('Restored encrypted payload mismatch');
+  } finally {
+    await restored.end();
+  }
   const after = await snapshot(restoreName);
   if (JSON.stringify(before) !== JSON.stringify(after))
     throw new Error('Restore comparison failed');
@@ -150,7 +222,7 @@ try {
     { mode: 0o600 },
   );
   console.log(
-    'Fictional backup/restore passed: distinct fresh databases, 34 original plus 3 identity tables, all row counts and constraint counts match. Evidence:',
+    'Fictional backup/restore passed: distinct fresh databases, 34 original plus 3 identity tables and 1 outbox, all row counts and constraint counts match. Evidence:',
     directory,
   );
 } catch {

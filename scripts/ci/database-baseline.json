@@ -3,5 +3,7 @@
   "database/prisma/migrations/202611170001_initial/migration.sql": "666465abf6aa5ad4a709156d77c73df0897af74b5f06b2f01ffb569baad26a05",
   "database/prisma/migrations/migration_lock.toml": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210",
   "database/prisma/schema.prisma": "1f8bd069f0a8ce406c56850edb82c150418d94112563b57093dac15c97f50f95",
-  "database/prisma/seed.js": "94e80bcc1404bf17b863777cf7dd3903f792d5f621e555f7970cb52e212ce6cd"
+  "database/prisma/seed.js": "94e80bcc1404bf17b863777cf7dd3903f792d5f621e555f7970cb52e212ce6cd",
+  "database/prisma/identity.prisma": "5cb270ae7c64f688885b409a6b7da01c7bb26baf34673f8e0a196034894357e6",
+  "database/prisma/migrations/202611270001_identity/migration.sql": "696d7e937fc0a9debaf3c74525813f26500f7f02dc7b0fa86a8bb79f7ec23967"
 }

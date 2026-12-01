@@ -1,5 +1,7 @@
+import { deliveryWorker } from '../../api/src/notifications/worker.js';
+import { createWorkerClient } from '../../api/src/notifications/client.js';
 import { test, expect } from '../e2e-support/api-test.js';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { createRuntimeClient } from '../../api/src/db/runtime.js';
 import { authentication } from '../../api/src/services/auth.js';
@@ -9,7 +11,8 @@ test.use({ trace: 'off' });
 test('identity proof links, reset, replay, verification and unavailable delivery', async ({
   page,
 }, info) => {
-  const db = createRuntimeClient();
+  const db = createRuntimeClient(),
+    workerDb = createWorkerClient();
   const email = `browser-identity-${randomUUID()}@example.test`,
     password = 'Fictional-browser-identity-password!';
   const messages = [],
@@ -24,18 +27,24 @@ test('identity proof links, reset, replay, verification and unavailable delivery
     });
     const login = await auth.login({ email, password });
     const actor = { userId: login.user.id, hash: tokenHash(login.token) };
-    const service = identityService(
-      db,
-      { nodeEnv: 'test', webOrigin: 'http://localhost:5173' },
-      {
-        kind: 'test',
-        send: async (m) => {
-          messages.push(m);
-        },
+    const config = {
+      nodeEnv: 'test',
+      webOrigin: 'http://localhost:5173',
+      outboxKeyId: 'test',
+      outboxKeys: { test: randomBytes(32).toString('hex') },
+    };
+    const transport = {
+      kind: 'test',
+      send: async (m) => {
+        messages.push(m);
+        return { accepted: true };
       },
-    );
+    };
+    const service = identityService(db, config, transport);
+    const worker = deliveryWorker(workerDb, config, transport);
     const proofUrl = () => messages.at(-1).text.split('\n')[1];
     await service.requestVerification(actor);
+    await worker.runOnce(50);
     await page.goto(proofUrl());
     await expect(page).toHaveURL('http://localhost:5173/verify-email');
     await page
@@ -43,6 +52,7 @@ test('identity proof links, reset, replay, verification and unavailable delivery
       .click();
     await expect(page.getByRole('status')).toContainText('Email verified.');
     await service.requestReset(email);
+    await worker.runOnce(50);
     const resetUrl = proofUrl();
     await page.goto(resetUrl);
     await expect(page).toHaveURL('http://localhost:5173/reset-password');
@@ -52,9 +62,9 @@ test('identity proof links, reset, replay, verification and unavailable delivery
     await page
       .getByLabel('Confirm new password', { exact: true })
       .fill(password + 'new');
-    await mkdir('test-results/block10d-layouts', { recursive: true });
+    await mkdir('test-results/block10e-layouts', { recursive: true });
     await page.screenshot({
-      path: `test-results/block10d-layouts/${info.project.name}-reset.png`,
+      path: `test-results/block10e-layouts/${info.project.name}-reset.png`,
       fullPage: true,
     });
     await page
@@ -71,7 +81,7 @@ test('identity proof links, reset, replay, verification and unavailable delivery
       .click();
     await expect(page.getByRole('alert')).toContainText('invalid or expired');
     await page.screenshot({
-      path: `test-results/block10d-layouts/${info.project.name}-invalid.png`,
+      path: `test-results/block10e-layouts/${info.project.name}-invalid.png`,
       fullPage: true,
     });
     await page.goto('/forgot-password');
@@ -104,7 +114,7 @@ test('identity proof links, reset, replay, verification and unavailable delivery
       'Email delivery is unavailable',
     );
     await page.screenshot({
-      path: `test-results/block10d-layouts/${info.project.name}-account-security.png`,
+      path: `test-results/block10e-layouts/${info.project.name}-account-security.png`,
       fullPage: true,
     });
     expect(
@@ -118,5 +128,6 @@ test('identity proof links, reset, replay, verification and unavailable delivery
     ).toBe(0);
   } finally {
     await db.$disconnect();
+    await workerDb.$disconnect();
   }
 });

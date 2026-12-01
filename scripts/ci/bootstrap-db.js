@@ -35,7 +35,7 @@ try {
   } = await db.query(
     "SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations')::int AS tables, (SELECT count(*) FROM users)::int AS users, (SELECT count(*) FROM workspaces)::int AS workspaces",
   );
-  if (counts.tables !== 37 || counts.users || counts.workspaces)
+  if (counts.tables !== 38 || counts.users || counts.workspaces)
     throw new Error('Provision only a freshly migrated empty CI database.');
   if (
     (
@@ -67,6 +67,46 @@ try {
   );
   await db.query('GRANT DELETE ON invoice_items TO easyfinance_9a_app');
   await db.query(
+    'GRANT SELECT, INSERT ON notification_outbox TO easyfinance_9a_app',
+  );
+  const workerPassword = randomBytes(32).toString('hex');
+  await db.query(
+    `CREATE ROLE easyfinance_notification_worker LOGIN PASSWORD '${workerPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`,
+  );
+  await db.query(
+    'GRANT CONNECT ON DATABASE easyfinance_test_disposable_ci TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT USAGE ON SCHEMA public TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT SELECT ON password_reset_tokens, email_verification_tokens, notification_outbox TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT SELECT (id, email, status) ON users TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT UPDATE ON notification_outbox TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT UPDATE (used_at) ON password_reset_tokens, email_verification_tokens TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT UPDATE (updated_at) ON password_reset_tokens TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT INSERT ON account_security_events TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT EXECUTE ON FUNCTION ef_lock_notification_identity(UUID) TO easyfinance_notification_worker',
+  );
+  await db.query(
+    "ALTER ROLE easyfinance_notification_worker SET statement_timeout='10s'",
+  );
+  await db.query(
+    "ALTER ROLE easyfinance_notification_worker SET idle_in_transaction_session_timeout='15s'",
+  );
+  await db.query(
     'GRANT SELECT, INSERT, UPDATE ON password_reset_tokens, email_verification_tokens TO easyfinance_9a_app',
   );
   await db.query(
@@ -80,16 +120,21 @@ try {
     "ALTER ROLE easyfinance_9a_app SET idle_in_transaction_session_timeout='15s'",
   );
   await db.query('COMMIT');
+  const workerUrl = new URL(url);
+  workerUrl.username = 'easyfinance_notification_worker';
+  workerUrl.password = workerPassword;
   url.username = 'easyfinance_9a_app';
   url.password = password;
   if (process.env.GITHUB_ACTIONS === 'true') {
     console.log(`::add-mask::${password}`);
+    console.log(`::add-mask::${workerPassword}`);
+    console.log(`::add-mask::${workerUrl}`);
     console.log(`::add-mask::${identitySecret}`);
     console.log(`::add-mask::${url.toString()}`);
   }
   appendFileSync(
     destination,
-    `API_DATABASE_URL=${url}\nIDENTITY_RATE_SECRET=${identitySecret}\n`,
+    `API_DATABASE_URL=${url}\nIDENTITY_RATE_SECRET=${identitySecret}\nNOTIFICATION_DATABASE_URL=${workerUrl}\n`,
     { mode: 0o600 },
   );
   console.log(

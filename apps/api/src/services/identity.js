@@ -4,6 +4,7 @@ import { hashPassword, verifyPassword } from '../security/passwords.js';
 import { ApiError } from '../validation/contracts.js';
 import { withActor } from '../repositories/access.js';
 import { securityEvent } from '../repositories/security-events.js';
+import { notificationQueue } from '../notifications/outbox.js';
 import { identityDelivery } from '../security/identity-mail.js';
 const invalid = () =>
   new ApiError(
@@ -13,10 +14,12 @@ const invalid = () =>
   );
 const neutral = {
   message:
-    'If the account is eligible, instructions will be sent. Delivery is not confirmed by this response.',
+    'If the account is eligible, a notification request has been queued. Delivery is not confirmed by this response.',
 };
 export function identityService(db, config, transport) {
   const delivery = identityDelivery(config, transport);
+  const queue = notificationQueue(config);
+  const available = delivery.available && queue.available;
   const resetMinutes = config.resetMinutes ?? 15;
   if (!Number.isInteger(resetMinutes) || resetMinutes < 5 || resetMinutes > 30)
     throw new Error('Reset expiry must be 5–30 minutes.');
@@ -28,35 +31,17 @@ export function identityService(db, config, transport) {
       'Email delivery is unavailable. No message has been sent.',
     );
   }
-  async function deliver(record, raw, type) {
-    try {
-      await delivery.send({ type, email: record.email, token: raw });
-    } catch {
-      // The generated token becomes unusable if the transport reports failure.
-      await db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM users WHERE id=${record.userId}::uuid FOR UPDATE`;
-        const model =
-          type === 'reset' ? tx.passwordResetToken : tx.emailVerificationToken;
-        await model.update({
-          where: { id: record.id },
-          data: { usedAt: new Date() },
-        });
-        await securityEvent(tx, 'delivery_failed', record.userId);
-      });
-    }
-    return neutral;
-  }
   return {
     async requestReset(email) {
       // The unconfigured public boundary is identical for every address.
-      if (!delivery.available) return unavailable();
+      if (!available) return unavailable();
       const user = await db.user.findUnique({ where: { email } });
       if (!user || user.status !== 'active') {
         await securityEvent(db, 'reset_requested');
         return neutral;
       }
       const raw = randomBytes(32).toString('hex');
-      const record = await db.$transaction(async (tx) => {
+      await db.$transaction(async (tx) => {
         await tx.$queryRaw`SELECT id FROM users WHERE id=${user.id}::uuid FOR UPDATE`;
         const current = await tx.user.findUnique({ where: { id: user.id } });
         if (current.email !== email || current.status !== 'active') return null;
@@ -71,10 +56,11 @@ export function identityService(db, config, transport) {
             expiresAt: new Date(Date.now() + resetMinutes * 60000),
           },
         });
+        await queue.enqueue(tx, token, 'reset', email, raw);
         await securityEvent(tx, 'reset_requested', user.id);
         return { ...token, email };
       });
-      return record ? deliver(record, raw, 'reset') : neutral;
+      return neutral;
     },
     async reset(raw, password) {
       const hash = tokenHash('reset:' + raw);
@@ -123,13 +109,13 @@ export function identityService(db, config, transport) {
       );
     },
     async requestVerification(auth, input = {}) {
-      if (!delivery.available) {
+      if (!available) {
         await withActor(db, auth, async () => {});
         return unavailable(auth.userId);
       }
       const raw = randomBytes(32).toString('hex'),
         purpose = input.email ? 'change' : 'verify';
-      const record = await withActor(db, auth, async (tx) => {
+      await withActor(db, auth, async (tx) => {
         const u = await tx.user.findUnique({ where: { id: auth.userId } });
         if (
           purpose === 'change' &&
@@ -162,9 +148,10 @@ export function identityService(db, config, transport) {
             : 'verification_requested',
           u.id,
         );
+        await queue.enqueue(tx, t, purpose, t.email, raw);
         return t;
       });
-      return record ? deliver(record, raw, purpose) : neutral;
+      return neutral;
     },
     async verify(raw) {
       const hash = tokenHash('verify:' + raw),
@@ -229,7 +216,7 @@ export function identityService(db, config, transport) {
           email: user.email,
           verified: Boolean(user.emailVerifiedAt),
           pendingEmail: pending?.email || null,
-          deliveryAvailable: delivery.available,
+          deliveryAvailable: available,
         };
       }),
     events: (auth) =>

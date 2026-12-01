@@ -25,7 +25,7 @@ export function identityDelivery(config, transport) {
     throw new Error('Invalid application origin');
   return {
     available: Boolean(transport),
-    async send({ type, email, token }) {
+    async send({ type, email, token, idempotencyKey, signal }) {
       if (!transport)
         throw new ApiError(
           503,
@@ -46,7 +46,9 @@ export function identityDelivery(config, transport) {
             ? 'Confirm your new EasyFinance email'
             : 'Verify your EasyFinance email';
       // Never return the payload to an HTTP caller. Test inspection is injected in-process only.
-      await transport.send({
+      return transport.send({
+        idempotencyKey,
+        signal,
         to: email,
         subject: title,
         text: `${title}\n${url}\nIf you did not request this, ignore this message.`,

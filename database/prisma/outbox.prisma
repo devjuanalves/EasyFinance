@@ -1,0 +1,27 @@
+// SQL-only foreign keys preserve the existing schema files.
+model NotificationOutbox {
+  id String @id @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  resetTokenId String? @unique @map("reset_token_id") @db.Uuid
+  verificationTokenId String? @unique @map("verification_token_id") @db.Uuid
+  type String
+  state String @default("pending")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  eligibleAt DateTime @default(now()) @map("eligible_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  attempts Int @default(0)
+  maxAttempts Int @default(5) @map("max_attempts")
+  leaseOwner String? @map("lease_owner") @db.Uuid
+  leaseUntil DateTime? @map("lease_until") @db.Timestamptz(6)
+  leaseRecoveries Int @default(0) @map("lease_recoveries")
+  temporaryFailures Int @default(0) @map("temporary_failures")
+  failure String?
+  completedAt DateTime? @map("completed_at") @db.Timestamptz(6)
+  keyId String @map("key_id")
+  nonce Bytes?
+  ciphertext Bytes?
+  tag Bytes?
+  @@index([state, eligibleAt, leaseUntil])
+  @@index([completedAt])
+  @@map("notification_outbox")
+}

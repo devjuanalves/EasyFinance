@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
       subtitle={
         sent
           ? API_MODE
-            ? 'If eligible, instructions will be sent. This response does not confirm delivery.'
+            ? 'If eligible, a notification request has been queued. This response does not confirm delivery.'
             : 'Your recovery request has been simulated.'
           : 'No worries. Enter your email address to start the recovery process.'
       }

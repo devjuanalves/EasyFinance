@@ -33,6 +33,9 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
       result?.error?.message || 'The request could not be completed.',
     );
     error.status = response.status;
+    const retry = Number(response.headers.get('Retry-After'));
+    if (response.status === 429 && Number.isFinite(retry) && retry > 0)
+      error.message += ` Try again after ${Math.ceil(retry / 60)} minutes.`;
     throw error;
   }
   return result.data;

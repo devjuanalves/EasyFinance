@@ -18,6 +18,7 @@ export function createRuntimeClient(source = process.env) {
   return new PrismaClient({
     adapter: new PrismaPg({
       connectionString,
+      options: '-c timezone=UTC',
       max: 10,
       connectionTimeoutMillis: 2000,
       idleTimeoutMillis: 30000,
