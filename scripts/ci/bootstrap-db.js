@@ -35,7 +35,7 @@ try {
   } = await db.query(
     "SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations')::int AS tables, (SELECT count(*) FROM users)::int AS users, (SELECT count(*) FROM workspaces)::int AS workspaces",
   );
-  if (counts.tables !== 38 || counts.users || counts.workspaces)
+  if (counts.tables !== 39 || counts.users || counts.workspaces)
     throw new Error('Provision only a freshly migrated empty CI database.');
   if (
     (
@@ -69,6 +69,9 @@ try {
   await db.query(
     'GRANT SELECT, INSERT ON notification_outbox TO easyfinance_9a_app',
   );
+  await db.query(
+    'GRANT UPDATE (delivery_status, provider_event_at, provider_event_ids) ON notification_outbox TO easyfinance_9a_app',
+  );
   const workerPassword = randomBytes(32).toString('hex');
   await db.query(
     `CREATE ROLE easyfinance_notification_worker LOGIN PASSWORD '${workerPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS`,
@@ -78,6 +81,9 @@ try {
   );
   await db.query(
     'GRANT USAGE ON SCHEMA public TO easyfinance_notification_worker',
+  );
+  await db.query(
+    'GRANT SELECT, INSERT, UPDATE ON notification_provider_budget TO easyfinance_notification_worker',
   );
   await db.query(
     'GRANT SELECT ON password_reset_tokens, email_verification_tokens, notification_outbox TO easyfinance_notification_worker',

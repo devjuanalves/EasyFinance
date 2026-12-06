@@ -55,6 +55,7 @@ test('generated client covers all 34 verified dictionary tables', () => {
       'account_security_events',
       'identity_rate_buckets',
       'notification_outbox',
+      'notification_provider_budget',
     ].sort(),
   );
   assert.equal((sql.match(/CREATE TABLE /g) || []).length, 34);

@@ -1,3 +1,4 @@
+import { emailConfig } from '../notifications/config.js';
 import { payloadCipher } from '../notifications/crypto.js';
 import dotenv from 'dotenv';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +39,11 @@ export function parseEnv(source = process.env) {
   }
   const outboxKeyId = source.OUTBOX_KEY_ID;
   payloadCipher({ outboxKeyId, outboxKeys });
+  const email = emailConfig(source);
+  if (email.enabled && (url.protocol !== 'https:' || !outboxKeys))
+    throw new Error('Email requires HTTPS and payload encryption');
   return {
+    email,
     port,
     nodeEnv,
     webOrigin,

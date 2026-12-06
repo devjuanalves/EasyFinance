@@ -1,3 +1,5 @@
+import { deliveryWebhook } from './controllers/delivery-webhook.js';
+import { rateLimit } from './security/http.js';
 import express from 'express';
 import cors from 'cors';
 import { env } from './config/env.js';
@@ -28,6 +30,12 @@ export function createApp({
       credentials: true,
       allowedHeaders: ['Content-Type', 'X-EasyFinance-CSRF'],
     }),
+  );
+  app.post(
+    '/api/webhooks/resend',
+    rateLimit({ limit: 120 }),
+    express.raw({ type: 'application/json', limit: '32kb' }),
+    deliveryWebhook(db, config),
   );
   app.use('/api/v1/workspaces/:wid/imports', express.json({ limit: '6mb' }));
   app.use(express.json({ limit: '100kb' }));

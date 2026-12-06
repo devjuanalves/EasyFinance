@@ -1,6 +1,6 @@
 # Progress
 
-Current block: **Block 10E — transactional email infrastructure**. Earlier entries are historical. See [the current report](BLOCK10E_EMAIL_DELIVERY.md) for local validation and remaining production prerequisites.
+Current block: **Block 10F — Resend adapter and provider-independent delivery**. See [the current report](BLOCK10F_RESEND_INTEGRATION.md); prior entries are historical.
 
 ## Completed
 
@@ -212,3 +212,9 @@ Block 10D local validation is complete: 241 Vitest, 152 live API/security, 31 da
 Block 10E adds one encrypted PostgreSQL outbox (38 application tables), atomic identity proof scheduling, bounded leased processing, retry/idempotency semantics, a restricted worker role and explicit expiry/retention maintenance. Real email remains disabled; only injected test transports are supported. Existing identity routes remain unchanged and queued acknowledgments do not claim delivery. No developer-database migration or external provider was enabled. See [Block 10E email delivery](BLOCK10E_EMAIL_DELIVERY.md) for configuration, lifecycle, security limitations, preservation and exact local validation results.
 
 Block 10E local validation completed on 1 December 2026: **247 Vitest, 168 live API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser tests passed (565 total)**. Both production builds, lint, formatting, Prisma validation/generation/status, health/readiness, syntax and preservation checks passed. A compatible cross-spawn lockfile update resolved the new advisory; final npm audit reports zero known vulnerabilities. Seeded upgrade and encrypted-outbox backup/restore passed on isolated fictional databases. All 49 assets and seven baseline database files are preserved. Hosted CI, provider approval and production operations remain pending. Work remains uncommitted on `feat/backend-10e`; no developer-database migration or real email occurred.
+
+## Block 10F — provider-independent Resend integration
+
+The encrypted outbox now supports a disabled-by-default Resend adapter, immutable message snapshots, shared conservative quota reservations and signed raw-body delivery events. One additive provider-budget table brings the total to 39 application tables; historical migrations and the developer database are preserved. No real emails or provider configuration were enabled. See [Block 10F integration](BLOCK10F_RESEND_INTEGRATION.md) for activation prerequisites, API/webhook contracts, limits, migration/grants, exact local checks and remaining production blockers.
+
+Block 10F final local validation: **284 Vitest, 177 API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser cases passed (611 total)**. Desktop/mobile identity captures were inspected. Both builds, Prisma, lint/formatting, health/readiness and preservation passed. A development-only minimatch 11.0.10 lockfile patch resolves the newly reported low advisory. Sending stays disabled; hosted CI and separately authorized provider activation remain pending.

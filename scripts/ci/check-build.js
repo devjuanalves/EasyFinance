@@ -7,6 +7,9 @@ const prohibited = [
   'react.development.js',
   'react-dom-client.development.js',
   'DATABASE_URL',
+  'RESEND_API_KEY',
+  'RESEND_WEBHOOK_SECRET',
+  'OUTBOX_KEYS_JSON',
   'CI_SERVER_SECRET_SENTINEL',
   'Download the React DevTools',
   'react_stack_bottom_frame',
@@ -25,6 +28,13 @@ for (const key of [
       /* The build job may use a non-URL sentinel. */
     }
   }
+}
+for (const key of [
+  'RESEND_API_KEY',
+  'RESEND_WEBHOOK_SECRET',
+  'OUTBOX_KEYS_JSON',
+]) {
+  if (process.env[key]?.length >= 8) prohibited.push(process.env[key]);
 }
 for (const file of files) {
   const code = readFileSync(`apps/web/dist/assets/${file}`, 'utf8');

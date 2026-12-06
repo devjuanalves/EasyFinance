@@ -47,7 +47,7 @@ function BrandPanel({ variant, openInfo }) {
         <p className="brand-description">
           {recovery
             ? API_MODE
-              ? 'Manage your account identity with expiring, single-use proof links. Email delivery is currently unavailable.'
+              ? 'Manage your account identity with expiring, single-use proof links. Notification availability is shown when you make a request.'
               : 'Regain access to your account and get back to managing your finances. Explore the recovery flow in this local demo.'
             : signup
               ? 'One intelligent platform to manage your money, understand your finances, and build a better financial future.'
@@ -60,7 +60,7 @@ function BrandPanel({ variant, openInfo }) {
               <strong>Account Recovery Protection</strong>
               <p>
                 {API_MODE
-                  ? 'Single-use identity proof · Email delivery unavailable'
+                  ? 'Single-use identity proof · Secure account access'
                   : 'Simulated recovery preview'}
               </p>
             </div>

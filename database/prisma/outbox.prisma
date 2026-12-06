@@ -21,7 +21,25 @@ model NotificationOutbox {
   nonce Bytes?
   ciphertext Bytes?
   tag Bytes?
+  provider String?
+  providerMessageId String? @map("provider_message_id")
+  deliveryStatus String? @map("delivery_status")
+  providerEventAt DateTime? @map("provider_event_at") @db.Timestamptz(6)
+  providerEventIds String[] @default([]) @map("provider_event_ids")
+  @@unique([provider, providerMessageId])
   @@index([state, eligibleAt, leaseUntil])
   @@index([completedAt])
   @@map("notification_outbox")
+}
+
+model NotificationProviderBudget {
+ id String @id
+ dayStart DateTime @map("day_start") @db.Timestamptz(6)
+ monthStart DateTime @map("month_start") @db.Timestamptz(6)
+ daily Int @default(0)
+ monthly Int @default(0)
+ observedDaily Int @default(0) @map("observed_daily")
+ observedMonthly Int @default(0) @map("observed_monthly")
+ blockedUntil DateTime @default(now()) @map("blocked_until") @db.Timestamptz(6)
+ @@map("notification_provider_budget")
 }

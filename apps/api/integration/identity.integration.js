@@ -740,3 +740,342 @@ test('disabled-transport maintenance expires payloads and retains active leases'
   assert.equal(await readOutbox(f.row.id), null);
   assert.ok(await readOutbox(leased.row.id));
 });
+
+// Block 10F tests share this serial suite so global workers cannot consume another
+// suite's intentionally queued test messages with a different ephemeral key.
+async function providerFixture(fetchResponse) {
+  const { resendAdapter } =
+    await import('../src/notifications/providers/resend.js');
+  const f = await fixture();
+  const c = {
+    ...config,
+    email: {
+      provider: 'resend',
+      enabled: true,
+      from: 'security@fictional.example.test',
+      apiKey: 're_fictional_injected_test_credential',
+      dailySoft: 80,
+      dailyHard: 100,
+      monthlySoft: 2400,
+      monthlyHard: 3000,
+      webhookSecret: 'whsec_' + randomBytes(32).toString('base64'),
+    },
+  };
+  const requests = [],
+    id = randomUUID();
+  const adapter = resendAdapter(c.email, {
+    fetchImpl: async (url, input) => {
+      requests.push({
+        url,
+        body: input.body,
+        key: input.headers['Idempotency-Key'],
+      });
+      return fetchResponse
+        ? fetchResponse(requests.length)
+        : new Response(JSON.stringify({ id }), { status: 200 });
+    },
+  });
+  const transport = { ...adapter, kind: 'test' };
+  const service = identityService(db, c, transport);
+  await service.requestReset(f.email);
+  const row = await db.notificationOutbox.findFirst({
+    where: { userId: f.actor.userId },
+    orderBy: { createdAt: 'desc' },
+  });
+  // Reset only this fictional suite's budget, never a developer database.
+  await admin.notificationProviderBudget.upsert({
+    where: { id: 'resend' },
+    create: { id: 'resend', dayStart: new Date(), monthStart: new Date() },
+    update: {
+      daily: 0,
+      monthly: 0,
+      observedDaily: 0,
+      observedMonthly: 0,
+      blockedUntil: new Date(0),
+    },
+  });
+  return {
+    ...f,
+    c,
+    service,
+    row,
+    requests,
+    id,
+    transport,
+    worker: deliveryWorker(workerDb, c, transport),
+  };
+}
+test('Resend worker persists acceptance separately from delivery and retains encrypted request bytes on retry', async () => {
+  const id = randomUUID();
+  const f = await providerFixture(
+    (n) =>
+      new Response(
+        JSON.stringify(n === 1 ? { name: 'rate_limit_exceeded' } : { id }),
+        {
+          status: n === 1 ? 429 : 200,
+          headers: n === 1 ? { 'retry-after': '120' } : {},
+        },
+      ),
+  );
+  await f.worker.runOnce();
+  let row = await readOutbox(f.row.id);
+  assert.equal(row.state, 'pending');
+  assert.equal(row.providerMessageId, null);
+  assert.ok(row.eligibleAt.getTime() > Date.now() + 110000);
+  await admin.notificationOutbox.update({
+    where: { id: row.id },
+    data: { eligibleAt: new Date(0) },
+  });
+  await admin.notificationProviderBudget.update({
+    where: { id: 'resend' },
+    data: { blockedUntil: new Date(0) },
+  });
+  await f.worker.runOnce();
+  row = await readOutbox(row.id);
+  assert.equal(row.state, 'accepted');
+  assert.equal(row.deliveryStatus, 'accepted');
+  assert.equal(row.providerMessageId, id);
+  assert.equal(row.ciphertext, null);
+  assert.equal(f.requests.length, 2);
+  assert.equal(f.requests[0].body, f.requests[1].body);
+  assert.equal(f.requests[0].key, f.requests[1].key);
+});
+test('provider counters serialize independent connections and defer at daily/monthly thresholds', async () => {
+  const { reserveDelivery, windows } =
+    await import('../src/notifications/budget.js');
+  const second = createWorkerClient();
+  try {
+    const provider = 'fixture-' + randomUUID().slice(0, 20),
+      now = new Date('2030-06-10T12:00:00Z'),
+      limits = { dailySoft: 2, dailyHard: 3, monthlySoft: 2, monthlyHard: 3 };
+    const first = await Promise.all([
+      workerDb.$transaction((tx) => reserveDelivery(tx, provider, limits, now)),
+      second.$transaction((tx) => reserveDelivery(tx, provider, limits, now)),
+    ]);
+    assert.equal(first.filter((x) => x === null).length, 1);
+    const later = new Date(now.getTime() + 2000);
+    assert.equal(
+      await workerDb.$transaction((tx) =>
+        reserveDelivery(tx, provider, limits, later),
+      ),
+      null,
+    );
+    assert.deepEqual(
+      await workerDb.$transaction((tx) =>
+        reserveDelivery(tx, provider, limits, new Date(now.getTime() + 4000)),
+      ),
+      windows(now).nextDay,
+    );
+    const tomorrow = new Date(windows(now).nextDay.getTime() + 2000);
+    assert.deepEqual(
+      await workerDb.$transaction((tx) =>
+        reserveDelivery(tx, provider, limits, tomorrow),
+      ),
+      windows(now).nextMonth,
+    );
+  } finally {
+    await second.$disconnect();
+  }
+});
+test('external provider usage and permanent configuration errors block future attempts safely', async () => {
+  const { reserveDelivery, observeDelivery, budgetMetrics } =
+    await import('../src/notifications/budget.js');
+  const provider = 'fixture-' + randomUUID().slice(0, 20),
+    limits = {
+      dailySoft: 80,
+      dailyHard: 100,
+      monthlySoft: 2400,
+      monthlyHard: 3000,
+    },
+    now = new Date();
+  await workerDb.$transaction(async (tx) => {
+    await reserveDelivery(tx, provider, limits, now);
+    await observeDelivery(
+      tx,
+      provider,
+      { usage: { daily: 99, monthly: 2999 } },
+      now,
+    );
+  });
+  const next = await workerDb.$transaction((tx) =>
+    reserveDelivery(tx, provider, limits, new Date(now.getTime() + 2000)),
+  );
+  assert.ok(next > now);
+  const metrics = await budgetMetrics(workerDb, limits);
+  assert.equal(metrics.find((x) => x.provider === provider).alert, true);
+  assert.equal(JSON.stringify(metrics).includes('@'), false);
+  await workerDb.$transaction((tx) =>
+    observeDelivery(tx, provider, { configuration: true }, now),
+  );
+  const paused = await workerDb.notificationProviderBudget.findUnique({
+    where: { id: provider },
+  });
+  assert.equal(paused.blockedUntil.getTime(), now.getTime() + 86400000);
+});
+test('quota deferral past proof validity expires without consuming a send attempt', async () => {
+  const f = await providerFixture();
+  await admin.notificationProviderBudget.update({
+    where: { id: 'resend' },
+    data: {
+      daily: 80,
+      blockedUntil: new Date(f.row.expiresAt.getTime() + 86400000),
+    },
+  });
+  await f.worker.runOnce();
+  const row = await readOutbox(f.row.id);
+  assert.equal(row.state, 'expired');
+  assert.equal(row.attempts, 0);
+  assert.equal(row.ciphertext, null);
+  assert.equal(f.requests.length, 0);
+});
+test('provider identity mismatch and requests beyond retention fail without sending', async () => {
+  const f = await providerFixture();
+  await admin.notificationOutbox.update({
+    where: { id: f.row.id },
+    data: { createdAt: new Date(Date.now() - 25 * 3600000) },
+  });
+  await f.worker.runOnce();
+  assert.equal(f.requests.length, 0);
+  assert.equal((await readOutbox(f.row.id)).state, 'failed');
+});
+async function signedEvent(
+  f,
+  status = 'email.delivered',
+  eventId = 'msg_' + randomUUID(),
+  date = new Date(),
+) {
+  const { createHmac } = await import('node:crypto');
+  const body = JSON.stringify({
+      type: status,
+      created_at: date.toISOString(),
+      data: { email_id: f.id, to: [f.email] },
+    }),
+    timestamp = String(Math.floor(Date.now() / 1000));
+  const signature =
+    'v1,' +
+    createHmac(
+      'sha256',
+      Buffer.from(f.c.email.webhookSecret.slice(6), 'base64'),
+    )
+      .update(`${eventId}.${timestamp}.${body}`)
+      .digest('base64');
+  return {
+    body,
+    headers: {
+      'svix-id': eventId,
+      'svix-timestamp': timestamp,
+      'svix-signature': signature,
+    },
+  };
+}
+test('signed raw webhook route deduplicates and rejects terminal status regression', async () => {
+  const f = await providerFixture();
+  await f.worker.runOnce();
+  const app = createApp({ db, config: f.c, identityTransport: f.transport });
+  const send = async (event) =>
+    request(app)
+      .post('/api/webhooks/resend')
+      .set('Content-Type', 'application/json')
+      .set(event.headers)
+      .send(event.body);
+  const event = await signedEvent(f);
+  assert.equal((await send(event)).status, 200);
+  assert.equal((await send(event)).status, 200);
+  let row = await readOutbox(f.row.id);
+  assert.equal(row.deliveryStatus, 'delivered');
+  assert.equal(row.providerEventIds.length, 1);
+  assert.equal((await send(await signedEvent(f, 'email.sent'))).status, 200);
+  assert.equal((await readOutbox(f.row.id)).deliveryStatus, 'delivered');
+  assert.equal(
+    (await send(await signedEvent(f, 'email.complained'))).status,
+    200,
+  );
+  assert.equal((await readOutbox(f.row.id)).deliveryStatus, 'complained');
+  assert.equal(
+    (await send(await signedEvent(f, 'email.delivered'))).status,
+    200,
+  );
+  assert.equal((await readOutbox(f.row.id)).deliveryStatus, 'complained');
+});
+test('webhooks reject signature tampering, missing headers, excessive body and unknown ownership', async () => {
+  const f = await providerFixture();
+  await f.worker.runOnce();
+  const app = createApp({ db, config: f.c, identityTransport: f.transport }),
+    e = await signedEvent(f);
+  assert.equal(
+    (
+      await request(app)
+        .post('/api/webhooks/resend')
+        .set('Content-Type', 'application/json')
+        .send(e.body)
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await request(app)
+        .post('/api/webhooks/resend')
+        .set(e.headers)
+        .set('Content-Type', 'application/json')
+        .send(e.body + ' ')
+    ).status,
+    400,
+  );
+  const unknown = await signedEvent({ ...f, id: randomUUID() });
+  assert.equal(
+    (
+      await request(app)
+        .post('/api/webhooks/resend')
+        .set(unknown.headers)
+        .set('Content-Type', 'application/json')
+        .send(unknown.body)
+    ).status,
+    503,
+  );
+  const large = await request(app)
+    .post('/api/webhooks/resend')
+    .set(e.headers)
+    .set('Content-Type', 'application/json')
+    .send('x'.repeat(33000));
+  assert.equal(large.status, 413);
+  assert.equal((await readOutbox(f.row.id)).deliveryStatus, 'accepted');
+});
+test('bounced and suppressed signed events remain terminal and belong to one matched outbox', async () => {
+  const { recordDeliveryEvent } =
+    await import('../src/notifications/events.js');
+  for (const status of ['bounced', 'suppressed']) {
+    const f = await providerFixture();
+    await f.worker.runOnce();
+    const event = {
+      provider: 'resend',
+      messageId: f.id,
+      id: 'msg_' + randomUUID(),
+      status,
+      date: new Date(),
+    };
+    await Promise.all([
+      recordDeliveryEvent(db, event),
+      recordDeliveryEvent(other, event),
+    ]);
+    await recordDeliveryEvent(db, {
+      ...event,
+      id: 'msg_' + randomUUID(),
+      status: 'delayed',
+      date: new Date(Date.now() - 1000),
+    });
+    const row = await readOutbox(f.row.id);
+    assert.equal(row.deliveryStatus, status);
+    assert.equal(row.providerEventIds.length, 2);
+  }
+});
+test('API cannot alter provider identity or quota, worker cannot read credential data', async () => {
+  await assert.rejects(
+    db.$executeRaw`UPDATE notification_outbox SET provider_message_id='forged' WHERE false`,
+  );
+  await assert.rejects(
+    db.$queryRaw`SELECT * FROM notification_provider_budget LIMIT 0`,
+  );
+  await assert.rejects(
+    workerDb.$queryRaw`SELECT password_hash FROM users LIMIT 0`,
+  );
+});

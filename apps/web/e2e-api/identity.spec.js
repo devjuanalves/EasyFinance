@@ -62,9 +62,9 @@ test('identity proof links, reset, replay, verification and unavailable delivery
     await page
       .getByLabel('Confirm new password', { exact: true })
       .fill(password + 'new');
-    await mkdir('test-results/block10e-layouts', { recursive: true });
+    await mkdir('test-results/block10f-layouts', { recursive: true });
     await page.screenshot({
-      path: `test-results/block10e-layouts/${info.project.name}-reset.png`,
+      path: `test-results/block10f-layouts/${info.project.name}-reset.png`,
       fullPage: true,
     });
     await page
@@ -81,7 +81,7 @@ test('identity proof links, reset, replay, verification and unavailable delivery
       .click();
     await expect(page.getByRole('alert')).toContainText('invalid or expired');
     await page.screenshot({
-      path: `test-results/block10e-layouts/${info.project.name}-invalid.png`,
+      path: `test-results/block10f-layouts/${info.project.name}-invalid.png`,
       fullPage: true,
     });
     await page.goto('/forgot-password');
@@ -114,7 +114,7 @@ test('identity proof links, reset, replay, verification and unavailable delivery
       'Email delivery is unavailable',
     );
     await page.screenshot({
-      path: `test-results/block10e-layouts/${info.project.name}-account-security.png`,
+      path: `test-results/block10f-layouts/${info.project.name}-account-security.png`,
       fullPage: true,
     });
     expect(

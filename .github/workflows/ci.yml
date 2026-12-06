@@ -12,6 +12,8 @@ concurrency:
 env:
   CI: 'true'
   TZ: UTC
+  EMAIL_PROVIDER: disabled
+  EMAIL_SENDING_ENABLED: 'false'
 jobs:
   quality:
     runs-on: ubuntu-24.04

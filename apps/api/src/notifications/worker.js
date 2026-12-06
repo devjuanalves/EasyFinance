@@ -1,3 +1,4 @@
+import { reserveDelivery, observeDelivery } from './budget.js';
 import { randomUUID } from 'node:crypto';
 import { payloadCipher } from './crypto.js';
 import { identityDelivery } from '../security/identity-mail.js';
@@ -35,6 +36,35 @@ export function deliveryWorker(db, config, transport) {
           ),
         });
         return { terminal: true };
+      }
+      if (
+        (row.provider || delivery.provider) &&
+        (row.provider !== delivery.provider ||
+          Date.now() - row.createdAt.getTime() >= 23 * 3600000)
+      ) {
+        await tx.notificationOutbox.update({
+          where: { id: row.id },
+          data: terminal('failed', 'permanent'),
+        });
+        return { terminal: true };
+      }
+      if (row.provider) {
+        const next = await reserveDelivery(tx, row.provider, config.email);
+        if (next) {
+          await tx.notificationOutbox.update({
+            where: { id: row.id },
+            data:
+              next >= row.expiresAt
+                ? terminal('expired', 'expired')
+                : {
+                    state: 'pending',
+                    leaseOwner: null,
+                    leaseUntil: null,
+                    eligibleAt: next,
+                  },
+          });
+          return { deferred: true };
+        }
       }
       return tx.notificationOutbox.update({
         where: { id: row.id },
@@ -75,7 +105,10 @@ export function deliveryWorker(db, config, transport) {
           where: { id: row.userId },
           select: { id: true, email: true, status: true },
         });
-        if (current.expiresAt <= new Date() || proof.expiresAt <= new Date()) {
+        if (
+          current.expiresAt <= new Date(Date.now() + 5000) ||
+          proof.expiresAt <= new Date(Date.now() + 5000)
+        ) {
           await tx.notificationOutbox.update({
             where: { id: row.id },
             data: terminal('expired', 'expired'),
@@ -116,6 +149,8 @@ export function deliveryWorker(db, config, transport) {
           const result = await Promise.race([
             delivery.send({
               type: row.type,
+              expiresAt: row.expiresAt,
+              createdAt: row.createdAt,
               ...payload,
               idempotencyKey: row.id,
               signal: controller.signal,
@@ -135,11 +170,25 @@ export function deliveryWorker(db, config, transport) {
             throw Object.assign(new Error('Adapter did not acknowledge'), {
               category: 'temporary',
             });
+          if (row.provider) {
+            if (result.provider !== row.provider || !result.messageId)
+              throw new Error('Invalid provider acknowledgment');
+            await observeDelivery(tx, row.provider, result);
+          }
           await tx.notificationOutbox.update({
             where: { id: row.id },
-            data: terminal('accepted'),
+            data: {
+              ...terminal('accepted'),
+              ...(row.provider
+                ? {
+                    providerMessageId: result.messageId,
+                    deliveryStatus: 'accepted',
+                  }
+                : {}),
+            },
           });
         } catch (error) {
+          if (row.provider) await observeDelivery(tx, row.provider, error);
           const failure = ['permanent', 'timeout'].includes(error.category)
             ? error.category
             : 'temporary';
@@ -162,7 +211,10 @@ export function deliveryWorker(db, config, transport) {
                   temporaryFailures: { increment: 1 },
                   eligibleAt: new Date(
                     Date.now() +
-                      Math.min(300000, 1000 * 2 ** current.attempts) +
+                      Math.max(
+                        Math.min(300000, 1000 * 2 ** current.attempts),
+                        error.retryAfterMs || 0,
+                      ) +
                       Math.floor(Math.random() * 500),
                   ),
                 },
@@ -189,7 +241,7 @@ export function deliveryWorker(db, config, transport) {
     let processed = 0;
     while (!stopping && processed < limit) {
       const row = await claim();
-      if (!row) break;
+      if (!row || row.deferred) break;
       if (!row.terminal) await process(row);
       processed++;
     }
