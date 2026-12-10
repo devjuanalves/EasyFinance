@@ -11,7 +11,7 @@ try {
   }
   const server = createApp({ db, isStopping: () => stopping }).listen(
     env.port,
-    '127.0.0.1',
+    env.host,
     () => operation('startup'),
   );
   server.requestTimeout = 30000;
@@ -31,7 +31,7 @@ try {
         await db?.$disconnect();
         process.exit(0);
       });
-      setTimeout(() => process.exit(1), 10000).unref();
+      setTimeout(() => process.exit(1), env.shutdownMs).unref();
     });
 } catch {
   operation('startup_failed', {}, console.error);

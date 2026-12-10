@@ -1,3 +1,4 @@
+import { staticWeb } from './static-web.js';
 import { deliveryWebhook } from './controllers/delivery-webhook.js';
 import { rateLimit } from './security/http.js';
 import express from 'express';
@@ -18,11 +19,16 @@ export function createApp({
 } = {}) {
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', false);
+  app.set('trust proxy', config.trustedProxies || false);
   app.set('json replacer', (_key, value) =>
     typeof value === 'bigint' ? value.toString() : value,
   );
   app.use(headers);
+  if (config.nodeEnv === 'production')
+    app.use((_req, res, next) => {
+      res.set('Strict-Transport-Security', 'max-age=31536000');
+      next();
+    });
   app.use(authEvents);
   app.use(
     cors({
@@ -54,6 +60,7 @@ export function createApp({
             ),
           ),
   );
+  staticWeb(app, config);
   app.use(notFound);
   app.use(errorHandler);
   return app;

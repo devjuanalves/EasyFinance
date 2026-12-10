@@ -1,3 +1,4 @@
+import { hostingConfig } from './hosting.js';
 import { emailConfig } from '../notifications/config.js';
 import { payloadCipher } from '../notifications/crypto.js';
 import dotenv from 'dotenv';
@@ -7,7 +8,7 @@ dotenv.config({
   quiet: true,
 });
 export function parseEnv(source = process.env) {
-  const port = Number(source.API_PORT ?? 3001);
+  const port = Number(source.API_PORT ?? source.PORT ?? 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('API_PORT must be an integer from 1 to 65535');
   const nodeEnv = source.NODE_ENV ?? 'development';
@@ -43,6 +44,7 @@ export function parseEnv(source = process.env) {
   if (email.enabled && (url.protocol !== 'https:' || !outboxKeys))
     throw new Error('Email requires HTTPS and payload encryption');
   return {
+    ...hostingConfig(source, nodeEnv, webOrigin),
     email,
     port,
     nodeEnv,

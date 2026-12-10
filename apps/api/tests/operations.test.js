@@ -38,9 +38,14 @@ it('requires explicit API and HTTPS production configuration', () => {
   expect(
     parseEnv({
       NODE_ENV: 'production',
+      APP_ENV: 'staging',
+      SERVE_WEB: 'true',
+      PUBLIC_API_ORIGIN: 'https://example.test',
+      OUTBOX_KEY_ID: 'test',
+      OUTBOX_KEYS_JSON: JSON.stringify({ test: '0123456789abcdef'.repeat(4) }),
       API_MODE: 'api',
       WEB_ORIGIN: 'https://example.test',
-      IDENTITY_RATE_SECRET: 'a'.repeat(64),
+      IDENTITY_RATE_SECRET: '0123456789abcdef'.repeat(4),
     }).apiMode,
   ).toBe('api');
 });

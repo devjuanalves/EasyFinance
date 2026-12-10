@@ -6,5 +6,7 @@
   "database/prisma/seed.js": "94e80bcc1404bf17b863777cf7dd3903f792d5f621e555f7970cb52e212ce6cd",
   "database/prisma/identity.prisma": "5cb270ae7c64f688885b409a6b7da01c7bb26baf34673f8e0a196034894357e6",
   "database/prisma/migrations/202611270001_identity/migration.sql": "696d7e937fc0a9debaf3c74525813f26500f7f02dc7b0fa86a8bb79f7ec23967",
-  "database/prisma/migrations/202611280001_outbox/migration.sql": "9aa1c640d25d6a92a2a736df8e7bf002cfd682b0fc990ea84297cc2e512890d3"
+  "database/prisma/migrations/202611280001_outbox/migration.sql": "9aa1c640d25d6a92a2a736df8e7bf002cfd682b0fc990ea84297cc2e512890d3",
+  "database/prisma/migrations/202612040001_delivery_provider/migration.sql": "b408bea89aa8f38c422834767b7b4a12c1eb57eab6111999d7617f09e70453a4",
+  "database/prisma/outbox.prisma": "f7c22d93e70d17632b6f0f50f1049da1fce3711caab5084ca588a3e79c7ea330"
 }

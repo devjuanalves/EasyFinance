@@ -40,7 +40,10 @@
     "ci:infrastructure": "node --test scripts/ci/infrastructure.test.js",
     "ci:lifecycle": "node scripts/ci/lifecycle.js",
     "ci:backend-check": "node scripts/ci/backend-check.js",
-    "email:work": "node apps/api/src/notifications/run.js"
+    "email:work": "node apps/api/src/notifications/run.js",
+    "email:worker": "node apps/api/src/notifications/continuous.js",
+    "ci:container": "node scripts/ci/container.js",
+    "ci:hosting-browser": "node scripts/ci/hosting-browser.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

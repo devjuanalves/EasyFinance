@@ -17,7 +17,7 @@ env:
 jobs:
   quality:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     env:
       DATABASE_URL: postgresql://build:CI_SERVER_SECRET_SENTINEL@127.0.0.1:5432/easyfinance_test_disposable_ci
     steps:
@@ -39,6 +39,7 @@ jobs:
       - run: npm run db:test:offline
       - run: npm run build && npm run ci:build-check
       - run: VITE_AUTH_MODE=api npm run build && npm run ci:build-check
+      - run: npm run ci:container
       - run: git diff --check
       - name: Dependency advisory gate (no automatic upgrades)
         run: npm audit --json > "$RUNNER_TEMP/npm-audit.json"
@@ -112,6 +113,7 @@ jobs:
       - run: npm run test:api:live
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api
+      - run: VITE_AUTH_MODE=api npm run build && npm run ci:hosting-browser
       - run: npm run ci:preservation && git diff --check
       - run: node scripts/ci/artifacts.js
         if: failure()

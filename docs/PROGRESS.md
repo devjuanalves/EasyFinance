@@ -1,6 +1,6 @@
 # Progress
 
-Current block: **Block 10F — Resend adapter and provider-independent delivery**. See [the current report](BLOCK10F_RESEND_INTEGRATION.md); prior entries are historical.
+Current block: **Block 10G — infrastructure readiness**. See [the current report](BLOCK10G_INFRASTRUCTURE_READINESS.md); prior entries are historical.
 
 ## Completed
 
@@ -218,3 +218,9 @@ Block 10E local validation completed on 1 December 2026: **247 Vitest, 168 live 
 The encrypted outbox now supports a disabled-by-default Resend adapter, immutable message snapshots, shared conservative quota reservations and signed raw-body delivery events. One additive provider-budget table brings the total to 39 application tables; historical migrations and the developer database are preserved. No real emails or provider configuration were enabled. See [Block 10F integration](BLOCK10F_RESEND_INTEGRATION.md) for activation prerequisites, API/webhook contracts, limits, migration/grants, exact local checks and remaining production blockers.
 
 Block 10F final local validation: **284 Vitest, 177 API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser cases passed (611 total)**. Desktop/mobile identity captures were inspected. Both builds, Prisma, lint/formatting, health/readiness and preservation passed. A development-only minimatch 11.0.10 lockfile patch resolves the newly reported low advisory. Sending stays disabled; hosted CI and separately authorized provider activation remain pending.
+
+## Block 10G — hosting preparation
+
+Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Container validation now passes locally; hosted CI and production infrastructure are not claimed.
+
+Finalization reviewed 10 December 2026: **291 Vitest, 177 API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser tests passed**, plus **two HTTPS production-build workflows** (620 combined). All 49 assets and ten database baseline files match. Runtime dependency pruning and configurable shutdown were corrected. Docker Desktop validation subsequently passed for runtime and migration builds, offline Prisma CLI/schema validation, non-root hygiene, health/readiness and graceful shutdown. OpenSSL was added to the build/migration stage; seven affected hosting tests passed again, with lint, formatting and preservation checks. Local acceptance is complete. The user authorized the local commit after final validation, staged-diff and secret/preservation review. Hosted CI and deployment remain pending.

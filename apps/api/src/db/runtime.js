@@ -1,30 +1,8 @@
 import { PrismaClient } from '../../../../database/generated/client/index.js';
 import { PrismaPg } from '@prisma/adapter-pg';
-import { disposableDatabaseUrl } from '../../../../database/scripts/safety.js';
+import { connectionOptions } from './connection.js';
 export function createRuntimeClient(source = process.env) {
-  const connectionString = disposableDatabaseUrl({
-    ...source,
-    DATABASE_URL: source.API_DATABASE_URL,
-  });
-  const url = new URL(connectionString);
-  if (url.username === 'postgres')
-    throw new Error('API runtime cannot use postgres.');
-  const password = decodeURIComponent(url.password);
-  if (
-    password.length < 16 ||
-    /^(password|changeme|postgres|placeholder|example)/i.test(password)
-  )
-    throw new Error('An explicit non-default runtime password is required.');
-  return new PrismaClient({
-    adapter: new PrismaPg({
-      connectionString,
-      options: '-c timezone=UTC',
-      max: 10,
-      connectionTimeoutMillis: 2000,
-      idleTimeoutMillis: 30000,
-      statement_timeout: 10000,
-    }),
-  });
+  return new PrismaClient({ adapter: new PrismaPg(connectionOptions(source)) });
 }
 export async function diagnoseRuntime(db) {
   const [r] =
