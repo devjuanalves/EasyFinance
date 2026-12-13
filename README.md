@@ -132,3 +132,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 10G — hosting preparation
 
 Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](docs/BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Runtime and migration container validation passed locally; hosted CI and production infrastructure are not claimed. Local commit authorized after final staged review; push and deployment remain unauthorized.
+
+## Block 10H — backup and recovery preparation
+
+[Backup, monitoring and recovery](docs/BLOCK10H_BACKUP_MONITORING_RECOVERY.md) documents the encrypted PostgreSQL 18 rehearsal, retention, diagnostics, alert suppression, recovery runbooks and current Railway cost assumptions. `npm run test:operations` runs the offline safeguards. `npm run operations:rehearse` requires an explicitly acknowledged fresh disposable cluster; it must not target the developer database. All remote storage, schedules and external alerts remain disabled. Local validation totals 653 cases/workflows; hosted CI and production activation are pending.

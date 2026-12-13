@@ -1,3 +1,4 @@
+import { httpMetrics } from './security/metrics.js';
 import { staticWeb } from './static-web.js';
 import { deliveryWebhook } from './controllers/delivery-webhook.js';
 import { rateLimit } from './security/http.js';
@@ -24,6 +25,7 @@ export function createApp({
     typeof value === 'bigint' ? value.toString() : value,
   );
   app.use(headers);
+  app.use(httpMetrics());
   if (config.nodeEnv === 'production')
     app.use((_req, res, next) => {
       res.set('Strict-Transport-Security', 'max-age=31536000');

@@ -1,6 +1,6 @@
 # Progress
 
-Current block: **Block 10G — infrastructure readiness**. See [the current report](BLOCK10G_INFRASTRUCTURE_READINESS.md); prior entries are historical.
+Current block: **Block 10H — backup, recovery and operational monitoring**. See [the current report](BLOCK10H_BACKUP_MONITORING_RECOVERY.md); prior entries are historical.
 
 ## Completed
 
@@ -224,3 +224,9 @@ Block 10F final local validation: **284 Vitest, 177 API/security, 31 database, 3
 Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Container validation now passes locally; hosted CI and production infrastructure are not claimed.
 
 Finalization reviewed 10 December 2026: **291 Vitest, 177 API/security, 31 database, 31 restored-copy, 14 offline, 8 infrastructure, 50 demo browser and 16 API browser tests passed**, plus **two HTTPS production-build workflows** (620 combined). All 49 assets and ten database baseline files match. Runtime dependency pruning and configurable shutdown were corrected. Docker Desktop validation subsequently passed for runtime and migration builds, offline Prisma CLI/schema validation, non-root hygiene, health/readiness and graceful shutdown. OpenSSL was added to the build/migration stage; seven affected hosting tests passed again, with lint, formatting and preservation checks. Local acceptance is complete. The user authorized the local commit after final validation, staged-diff and secret/preservation review. Hosted CI and deployment remain pending.
+
+## Block 10H — local operational protection validated (13 December 2026)
+
+Resumed the existing implementation on `feat/backend-10h`. Added streamed authenticated backups, guarded fresh-database restoration, restricted backup credentials, 7-daily/4-weekly retention, local monitoring and persistent alert suppression. External storage, schedules and alert delivery remain disabled. The original 39 tables, four migrations, seed, ten foundation files and 49 authoritative assets are preserved.
+
+Executed 653 passing cases/workflows: 292 Vitest, 177 live API, 31 database, 31 restored-copy, 14 offline database, 8 infrastructure, 50 demo browser, 16 API browser, 2 HTTPS and 32 operations tests. Both builds, Docker validation, quality gates, Prisma, health/readiness and zero-vulnerability audit passed. All database work used a fresh isolated PostgreSQL 18.7 cluster on 55433. See the report for commands, evidence, cost assumptions, recovery/key limitations and production prerequisites. Hosted CI remains pending. No commit, push, deployment or Block 10I work.

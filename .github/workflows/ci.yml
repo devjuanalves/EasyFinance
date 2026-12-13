@@ -34,6 +34,7 @@ jobs:
       - run: npm run db:validate && npm run db:generate
       - run: npm run ci:backend-check
       - run: npm run ci:infrastructure
+      - run: npm run test:operations
       - run: npm run lint && npm run format:check
       - run: npm test
       - run: npm run db:test:offline
@@ -110,6 +111,14 @@ jobs:
       - run: npm run ci:lifecycle
       # Seed-based constraint suite is serial; API suites use unique workspaces.
       - run: npm run db:test
+      - name: PostgreSQL 18 tools from the isolated service
+        env:
+          POSTGRES_SERVICE_ID: ${{ job.services.postgres.id }}
+        run: node scripts/ci/postgres-tools.js
+      - name: Encrypted fictional backup and restore rehearsal
+        env:
+          EASYFINANCE_BACKUP_REHEARSAL: 'yes'
+        run: npm run operations:rehearse
       - run: npm run test:api:live
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api

@@ -17,6 +17,9 @@ it('audits accepted Express path variants without leaking submitted data', async
     expect(events).toEqual([
       {
         event: 'auth_result',
+        timestamp: expect.stringMatching(
+          /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+        ),
         action: 'login',
         status: 503,
         requestId: response.headers['x-request-id'],
@@ -133,6 +136,9 @@ it('logs only allowlisted operational fields', () => {
   );
   expect(JSON.parse(sink.mock.calls[0][0])).toEqual({
     event: 'auth_result',
+    timestamp: expect.stringMatching(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    ),
     requestId: '12345678-1234-1234-1234-123456789abc',
     action: 'login',
     status: 401,

@@ -65,3 +65,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 10G — hosting preparation
 
 Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Runtime and migration container validation passed locally; hosted CI and production infrastructure are not claimed. Local commit authorized after final staged review; push and deployment remain unauthorized.
+
+## Block 10H — operational protection
+
+Backup and monitoring code lives under `scripts/operations`, outside the application request path and runtime Docker image. AES-GCM streaming backups have authenticated manifests; fresh-target PG18 restores reuse the financial integrity suite. HTTP counters and lifecycle/worker timestamps add finite operational signals without financial payloads. No public backup/metrics endpoint, schema change, remote upload or active scheduler was added. See [Block 10H](BLOCK10H_BACKUP_MONITORING_RECOVERY.md) for role separation, key recovery, thresholds, failure semantics and tested limits.

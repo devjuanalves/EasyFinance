@@ -43,7 +43,11 @@
     "email:work": "node apps/api/src/notifications/run.js",
     "email:worker": "node apps/api/src/notifications/continuous.js",
     "ci:container": "node scripts/ci/container.js",
-    "ci:hosting-browser": "node scripts/ci/hosting-browser.js"
+    "ci:hosting-browser": "node scripts/ci/hosting-browser.js",
+    "test:operations": "node --test scripts/operations/tests/*.test.js",
+    "operations:backup": "node scripts/operations/backup-cli.js",
+    "operations:monitor": "node scripts/operations/monitor-cli.js",
+    "operations:rehearse": "node scripts/operations/backup-rehearsal.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

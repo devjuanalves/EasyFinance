@@ -12,7 +12,7 @@ export function operation(
   sink = console.log,
 ) {
   if (!events.has(event)) return;
-  const record = { event };
+  const record = { event, timestamp: new Date().toISOString() };
   if (typeof requestId === 'string' && /^[a-f0-9-]{36}$/.test(requestId))
     record.requestId = requestId;
   if (

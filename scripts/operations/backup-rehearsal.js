@@ -2,20 +2,32 @@
 import 'dotenv/config';
 import pg from 'pg';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync, readFileSync, chmodSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { payloadCipher } from '../../apps/api/src/notifications/crypto.js';
 import { rehearsalTarget } from './backup-safety.js';
+import { backupStore } from './backup-store.js';
+import { dumpEncrypted, restoreFresh } from './postgres-backup.js';
+import { databaseDiagnostics } from './monitoring.js';
+import {
+  createRuntimeClient,
+  diagnoseRuntime,
+} from '../../apps/api/src/db/runtime.js';
 const url = rehearsalTarget(process.env);
 const suffix = randomBytes(6).toString('hex');
 const sourceName = `easyfinance_test_disposable_backup${suffix}`;
-const restoreName = `easyfinance_test_disposable_restore${suffix}`;
+let restoreName;
 const directory = resolve('.tmp', `backup-rehearsal-${suffix}`);
 mkdirSync(directory, { mode: 0o700 });
 const admin = new pg.Client({ connectionString: url.toString() });
 const run = (command, args, env) => {
-  const result = spawnSync(command, args, { env, encoding: 'utf8' });
+  const result = spawnSync(command, args, {
+    env,
+    encoding: 'utf8',
+    timeout: 180000,
+    maxBuffer: 16 * 1024 * 1024,
+  });
   if (result.status !== 0)
     throw new Error(
       'Backup rehearsal subprocess failed; no credentials or raw process output emitted.',
@@ -148,38 +160,46 @@ try {
     await source.end();
   }
   const before = await snapshot(sourceName);
-  const pgEnv = {
-    ...process.env,
-    PGHOST: url.hostname,
-    PGPORT: url.port || '5432',
-    PGUSER: url.username,
-    PGPASSWORD: decodeURIComponent(url.password),
-    PGDATABASE: sourceName,
-  };
-  const binary = (name) =>
-    process.env.PG_BIN ? join(process.env.PG_BIN, name) : name;
-  const dump = join(directory, 'fictional.dump');
-  run(
-    binary('pg_dump'),
-    ['--format=custom', '--no-owner', '--no-acl', '--file', dump],
-    pgEnv,
+  const backupRole = `ef_backup_${suffix}`,
+    backupPassword = randomBytes(32).toString('hex');
+  await admin.query(
+    `CREATE ROLE "${backupRole}" LOGIN PASSWORD '${backupPassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`,
   );
-  chmodSync(dump, 0o600);
-  run(binary('pg_restore'), ['--list', dump], pgEnv);
-  await admin.query(`CREATE DATABASE "${restoreName}"`);
-  run(
-    binary('pg_restore'),
-    [
-      '--exit-on-error',
-      '--single-transaction',
-      '--no-owner',
-      '--no-acl',
-      '--dbname',
-      restoreName,
-      dump,
-    ],
-    pgEnv,
-  );
+  const backupGrants = new pg.Client({
+    connectionString: databaseUrl(sourceName),
+  });
+  await backupGrants.connect();
+  try {
+    await backupGrants.query(
+      `GRANT CONNECT ON DATABASE "${sourceName}" TO "${backupRole}"`,
+    );
+    await backupGrants.query(`GRANT USAGE ON SCHEMA public TO "${backupRole}"`);
+    await backupGrants.query(
+      `GRANT SELECT ON ALL TABLES IN SCHEMA public TO "${backupRole}"`,
+    );
+    await backupGrants.query(
+      `GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO "${backupRole}"`,
+    );
+  } finally {
+    await backupGrants.end();
+  }
+  const backupUrl = new URL(databaseUrl(sourceName));
+  backupUrl.username = backupRole;
+  backupUrl.password = backupPassword;
+  const backupKey = randomBytes(32).toString('hex');
+  const store = await backupStore(join(directory, 'encrypted'));
+  const manifest = await dumpEncrypted({
+    store,
+    key: backupKey,
+    source: { ...process.env, DATABASE_URL: backupUrl.toString() },
+  });
+  const recovery = await restoreFresh({
+    store,
+    id: manifest.id,
+    key: backupKey,
+    source: process.env,
+  });
+  restoreName = recovery.name;
   const restored = new pg.Client({
     connectionString: databaseUrl(restoreName),
   });
@@ -199,6 +219,40 @@ try {
   } finally {
     await restored.end();
   }
+  const probeRole = `ef_recovery_${suffix}`;
+  const probePassword = randomBytes(32).toString('hex');
+  await admin.query(
+    `CREATE ROLE "${probeRole}" LOGIN PASSWORD '${probePassword}' NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS`,
+  );
+  const grants = new pg.Client({ connectionString: databaseUrl(restoreName) });
+  await grants.connect();
+  try {
+    await grants.query(
+      `GRANT CONNECT ON DATABASE "${restoreName}" TO "${probeRole}"`,
+    );
+    await grants.query(`GRANT USAGE ON SCHEMA public TO "${probeRole}"`);
+    await grants.query(
+      `GRANT SELECT ON financial_accounts, notification_outbox, notification_provider_budget TO "${probeRole}"`,
+    );
+    const metrics = await databaseDiagnostics(grants);
+    if (!metrics.database || metrics.backlog !== 1)
+      throw new Error('Restored diagnostics failed');
+  } finally {
+    await grants.end();
+  }
+  const runtimeUrl = new URL(databaseUrl(restoreName));
+  runtimeUrl.username = probeRole;
+  runtimeUrl.password = probePassword;
+  const runtime = createRuntimeClient({
+    ...process.env,
+    API_DATABASE_URL: runtimeUrl.toString(),
+  });
+  try {
+    await diagnoseRuntime(runtime);
+    await runtime.$queryRaw`SELECT count(*) FROM financial_accounts`;
+  } finally {
+    await runtime.$disconnect();
+  }
   const after = await snapshot(restoreName);
   if (JSON.stringify(before) !== JSON.stringify(after))
     throw new Error('Restore comparison failed');
@@ -210,10 +264,11 @@ try {
   writeFileSync(join(directory, 'restored-integrity-tests.txt'), integrity, {
     mode: 0o600,
   });
+  await store.recordRehearsal(manifest.id, backupKey);
   const evidence = {
     sourceName,
     restoreName,
-    sha256: createHash('sha256').update(readFileSync(dump)).digest('hex'),
+    backup: manifest,
     ...after,
   };
   writeFileSync(
@@ -222,10 +277,16 @@ try {
     { mode: 0o600 },
   );
   console.log(
-    'Fictional backup/restore passed: distinct fresh databases, 34 original plus 3 identity tables, 1 outbox and 1 provider budget, all row counts and constraint counts match. Evidence:',
+    'Encrypted fictional backup/restore and restricted Prisma connection passed: distinct fresh databases, 34 original plus 3 identity tables, 1 outbox and 1 provider budget, all row counts and constraint counts match. Evidence:',
     directory,
   );
 } catch {
+  console.error(
+    JSON.stringify({
+      event: 'restore_failed',
+      timestamp: new Date().toISOString(),
+    }),
+  );
   console.error(
     'Backup rehearsal failed; fresh databases retained for local inspection. No existing database reset.',
   );

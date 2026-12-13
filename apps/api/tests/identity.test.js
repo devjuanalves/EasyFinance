@@ -64,6 +64,9 @@ it('identity operational events discard submitted tokens and credentials', () =>
   );
   expect(JSON.parse(logs[0])).toEqual({
     event: 'auth_result',
+    timestamp: expect.stringMatching(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    ),
     action: 'reset',
     status: 200,
   });

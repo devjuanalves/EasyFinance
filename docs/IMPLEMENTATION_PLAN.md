@@ -78,3 +78,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 10G — hosting preparation
 
 Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Runtime and migration container validation passed locally; hosted CI and production infrastructure are not claimed. Local commit authorized after final staged review; push and deployment remain unauthorized.
+
+## Block 10H — completed local gates, external activation pending
+
+Encrypted backup/recovery, retention and monitoring preparation is locally validated with 653 passing cases/workflows. The three CI jobs now include offline operations tests and an isolated encrypted restore rehearsal. See [acceptance evidence and activation checklist](BLOCK10H_BACKUP_MONITORING_RECOVERY.md). Independent storage, real alerts, schedules, hosted CI, measured RPO/RTO and approved production resources remain external gates. Block 10I is not started or authorized.

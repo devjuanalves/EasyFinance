@@ -17,7 +17,12 @@ try {
     process.env.NOTIFICATION_WORKER_ENABLED !== 'true' ||
     !env.email.enabled
   ) {
-    console.log(JSON.stringify({ event: 'email_worker_disabled' }));
+    console.log(
+      JSON.stringify({
+        event: 'email_worker_disabled',
+        timestamp: new Date().toISOString(),
+      }),
+    );
   } else {
     const pollMs = integer(
       process.env.WORKER_POLL_MS,
@@ -37,11 +42,19 @@ try {
       worker: deliveryWorker(db, env),
       signal: controller.signal,
       pollMs,
-      report: (event) => console.log(JSON.stringify({ event })),
+      report: (event) =>
+        console.log(
+          JSON.stringify({ event, timestamp: new Date().toISOString() }),
+        ),
     });
   }
 } catch {
-  console.error(JSON.stringify({ event: 'email_worker_failed' }));
+  console.error(
+    JSON.stringify({
+      event: 'email_worker_failed',
+      timestamp: new Date().toISOString(),
+    }),
+  );
   process.exitCode = 1;
 } finally {
   await db?.$disconnect();

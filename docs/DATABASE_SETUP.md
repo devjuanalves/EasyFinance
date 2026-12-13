@@ -112,3 +112,7 @@ Block 10E adds one encrypted PostgreSQL outbox (38 application tables), atomic i
 ## Block 10F — provider-independent Resend integration
 
 The encrypted outbox now supports a disabled-by-default Resend adapter, immutable message snapshots, shared conservative quota reservations and signed raw-body delivery events. One additive provider-budget table brings the total to 39 application tables; historical migrations and the developer database are preserved. No real emails or provider configuration were enabled. See [Block 10F integration](BLOCK10F_RESEND_INTEGRATION.md) for activation prerequisites, API/webhook contracts, limits, migration/grants, exact local checks and remaining production blockers.
+
+## Block 10H — encrypted isolated rehearsal
+
+`npm run operations:rehearse` now streams PG18 dumps through authenticated encryption and restores into a newly generated disposable database after full integrity verification. It accepts only the acknowledged loopback `easyfinance_test_disposable_ci` admin connection, creates a fictional source and restricted backup/probe roles, and never overwrites an existing database. Use a fresh cluster, not the developer database. Existing migrations, seed and 39 application tables are unchanged. See [the operational runbook](BLOCK10H_BACKUP_MONITORING_RECOVERY.md) for prerequisites, key handling, exact validation and separate role/global-object recovery.
