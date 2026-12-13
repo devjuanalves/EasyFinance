@@ -2,11 +2,11 @@
 import 'dotenv/config';
 import pg from 'pg';
 import { randomBytes, randomUUID, createHash } from 'node:crypto';
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { resolve, join } from 'node:path';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { payloadCipher } from '../../apps/api/src/notifications/crypto.js';
-import { rehearsalTarget } from './backup-safety.js';
+import { rehearsalTarget, createRehearsalDirectory } from './backup-safety.js';
 import { backupStore } from './backup-store.js';
 import { dumpEncrypted, restoreFresh } from './postgres-backup.js';
 import { databaseDiagnostics } from './monitoring.js';
@@ -18,8 +18,7 @@ const url = rehearsalTarget(process.env);
 const suffix = randomBytes(6).toString('hex');
 const sourceName = `easyfinance_test_disposable_backup${suffix}`;
 let restoreName;
-const directory = resolve('.tmp', `backup-rehearsal-${suffix}`);
-mkdirSync(directory, { mode: 0o700 });
+const directory = createRehearsalDirectory(process.cwd(), suffix);
 const admin = new pg.Client({ connectionString: url.toString() });
 const run = (command, args, env) => {
   const result = spawnSync(command, args, {

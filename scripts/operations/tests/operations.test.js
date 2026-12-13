@@ -490,3 +490,35 @@ test('API diagnostics fail closed if readiness fails after successful liveness',
     true,
   );
 });
+
+test('fresh runner creates a private missing temporary parent and rehearsal directory', async () => {
+  const { createRehearsalDirectory } = await import('../backup-safety.js');
+  const root = await mkdtemp(join(tmpdir(), 'ef-clean-runner-'));
+  await assert.rejects(stat(join(root, '.tmp')), { code: 'ENOENT' });
+  const directory = createRehearsalDirectory(root, '0123456789ab');
+  assert.equal(directory, join(root, '.tmp', 'backup-rehearsal-0123456789ab'));
+  for (const path of [join(root, '.tmp'), directory]) {
+    assert.equal((await stat(path)).mode & 0o777, 0o700);
+  }
+  assert.throws(() => createRehearsalDirectory(root, '0123456789ab'), {
+    code: 'EEXIST',
+  });
+  const next = createRehearsalDirectory(root, 'abcdef012345');
+  assert.notEqual(next, directory);
+});
+
+test('rehearsal initialization rejects symlink and writable shared parents', async () => {
+  const { createRehearsalDirectory } = await import('../backup-safety.js');
+  const { chmod, mkdir } = await import('node:fs/promises');
+  const root = await mkdtemp(join(tmpdir(), 'ef-unsafe-runner-'));
+  const target = await mkdtemp(join(tmpdir(), 'ef-parent-target-'));
+  await symlink(target, join(root, '.tmp'));
+  assert.throws(() => createRehearsalDirectory(root, '0123456789ab'), /Unsafe/);
+  assert.deepEqual(await readdir(target), []);
+  await mkdir(join(target, '.tmp'), { mode: 0o700 });
+  await chmod(join(target, '.tmp'), 0o777);
+  assert.throws(
+    () => createRehearsalDirectory(target, '0123456789ab'),
+    /Unsafe/,
+  );
+});
