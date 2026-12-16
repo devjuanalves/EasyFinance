@@ -151,6 +151,23 @@ test('persistent invoice, partial/final receipts and ledger remain consistent af
   ).toContainText('0.00');
   await capture('details');
   await capture('paid');
+  // Inspect the actual persistent invoice print clone; native Save PDF is an
+  // operator/browser action, not a fabricated download in headless Chromium.
+  await page.evaluate(() => {
+    window.print = () => {
+      window.acceptancePrintText = document.querySelector(
+        '.invoice-print-root',
+      )?.textContent;
+    };
+  });
+  await page
+    .getByRole('button', { name: 'Print / Save PDF', exact: true })
+    .click();
+  const printed = await page.evaluate(() => window.acceptancePrintText);
+  expect(printed).toContain('BROWSER-001');
+  expect(printed).toContain('Persistent Client');
+  expect(printed).toContain('154.00');
+  await expect(page.locator('.invoice-print-root')).toHaveCount(0);
   await page
     .getByRole('link', { name: 'Manage Invoices', exact: true })
     .click();

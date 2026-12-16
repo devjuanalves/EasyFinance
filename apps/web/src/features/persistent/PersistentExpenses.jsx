@@ -135,8 +135,8 @@ export default function PersistentExpenses({ overview = false }) {
           <span className="app-badge">PERSISTENT DEVELOPMENT DATA</span>
           <h1>{overview ? 'Expense Overview' : 'Transactions'}</h1>
           <p>
-            Ledger and invoices saved in PostgreSQL. Remaining modules use
-            separate demonstration data.
+            Records saved in PostgreSQL for the selected workspace. Live bank
+            connections and automatic reconciliation are unavailable.
           </p>
         </div>
         <button

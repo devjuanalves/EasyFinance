@@ -32,7 +32,7 @@
     "db:test:offline": "node --test database/tests/offline.test.js",
     "db:test": "node --test database/tests/integration.test.js",
     "test:api:live": "node --test apps/api/integration/*.integration.js",
-    "test:e2e:api": "playwright test --config playwright.api.config.js",
+    "test:e2e:api": "node scripts/ci/api-browser.js",
     "dev:api-mode": "API_MODE=api VITE_AUTH_MODE=api npm run dev",
     "ci:preservation": "node scripts/ci/preservation.js",
     "ci:db-bootstrap": "node scripts/ci/bootstrap-db.js",

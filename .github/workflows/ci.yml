@@ -134,6 +134,8 @@ jobs:
         run: npm run performance:smoke
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api
+        env:
+          EASYFINANCE_ASSESSMENT: 'yes'
       - run: VITE_AUTH_MODE=api npm run build && npm run ci:hosting-browser
       - run: npm run ci:preservation && git diff --check
       - run: node scripts/ci/artifacts.js

@@ -88,3 +88,7 @@ The encrypted rehearsal created separate fictional source and restore databases 
 ## Remaining release conditions
 
 Resolve or explicitly approve the findings register's risks; complete hosted CI; confirm provider/edge TLS and trust-proxy policy, restricted roles and secrets custody; provision independently protected backups/logs and incident response; measure hosted capacity and restore objectives; and obtain independent security review. No Block 10J work began. Local review readiness is distinct from production release approval.
+
+## Subsequent correction — Block 10J
+
+The 293-requirement narrative above is incorrect. The committed matrix and official release contain **253 L1/L2 requirements**, with the same 18 verified / 158 partial / 10 failed / 12 untested / 55 not-applicable status counts. See the [inventory erratum](security/ASVS_5_LEVEL2_EVIDENCE.md#block-10j-inventory-erratum--16-december-2026). This correction preserves the historical report and makes no new conformance claim.
