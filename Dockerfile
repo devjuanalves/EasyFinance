@@ -30,6 +30,9 @@ ENTRYPOINT ["node", "node_modules/prisma/build/index.js"]
 CMD ["migrate", "status"]
 
 FROM node:24.19.0-bookworm-slim AS runtime
+# Refresh distribution security fixes; npm/yarn are build/operator tools only.
+# The runtime starts Node directly and never installs packages or migrates.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get clean && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /opt/yarn-* && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production API_MODE=api API_HOST=0.0.0.0 SERVE_WEB=true EMAIL_PROVIDER=disabled EMAIL_SENDING_ENABLED=false
 COPY --from=runtime-deps /app/node_modules ./node_modules

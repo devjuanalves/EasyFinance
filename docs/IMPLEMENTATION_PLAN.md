@@ -82,3 +82,7 @@ Prepared same-origin API/static hosting, strict hosted configuration and verifie
 ## Block 10H — completed local gates, external activation pending
 
 Encrypted backup/recovery, retention and monitoring preparation is locally validated with 653 passing cases/workflows. The three CI jobs now include offline operations tests and an isolated encrypted restore rehearsal. See [acceptance evidence and activation checklist](BLOCK10H_BACKUP_MONITORING_RECOVERY.md). Independent storage, real alerts, schedules, hosted CI, measured RPO/RTO and approved production resources remain external gates. Block 10I is not started or authorized.
+
+## Block 10I — internal security and performance assessment
+
+16 December 2026: see [the assessment and validation report](BLOCK10I_SECURITY_PERFORMANCE.md). Added bounded isolated adversarial/performance checks and a 293-requirement ASVS 5.0.0 evidence inventory. Fixed signed webhook event-type validation and synchronized the browser close test with the existing mutation guard. No financial/schema or design changes. Local evidence is not independent certification or production approval; MFA/password/session and hosted operational gaps remain explicit release concerns. CI retains three jobs and adds local-pattern SAST, target guards and a small financial performance smoke. No commit, deployment or Block 10J work is authorized.

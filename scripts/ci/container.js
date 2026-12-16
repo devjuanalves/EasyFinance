@@ -39,7 +39,7 @@ try {
   const hygiene = `import fs from 'node:fs'; import assert from 'node:assert/strict';
     assert.notEqual(process.getuid(),0);
     await import('./apps/api/src/db/runtime.js');
-    for(const f of ['.env','.git','.tmp','apps/web/src','node_modules/vite','node_modules/prisma']) assert.equal(fs.existsSync(f),false,f);
+    for(const f of ['.env','.git','.tmp','apps/web/src','node_modules/vite','node_modules/prisma','/usr/local/lib/node_modules/npm','/usr/local/bin/npm','/usr/local/bin/npx','/usr/local/bin/yarn']) assert.equal(fs.existsSync(f),false,f);
     assert.equal(JSON.parse(fs.readFileSync('apps/web/dist/deployment.json')).authMode,'api');
     const walk=p=>fs.readdirSync(p,{withFileTypes:true}).flatMap(f=>f.isDirectory()?walk(p+'/'+f.name):[p+'/'+f.name]);
     for(const f of walk('apps/web/dist')) if(/\\.(js|html)$/.test(f)) assert.ok(!fs.readFileSync(f,'utf8').includes('react-dom-client.development'));`;

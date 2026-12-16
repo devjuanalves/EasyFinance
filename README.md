@@ -136,3 +136,7 @@ Prepared same-origin API/static hosting, strict hosted configuration and verifie
 ## Block 10H — backup and recovery preparation
 
 [Backup, monitoring and recovery](docs/BLOCK10H_BACKUP_MONITORING_RECOVERY.md) documents the encrypted PostgreSQL 18 rehearsal, retention, diagnostics, alert suppression, recovery runbooks and current Railway cost assumptions. `npm run test:operations` runs the offline safeguards. `npm run operations:rehearse` requires an explicitly acknowledged fresh disposable cluster; it must not target the developer database. All remote storage, schedules and external alerts remain disabled. Local validation totals 653 cases/workflows; hosted CI and production activation are pending.
+
+## Block 10I — internal security and performance assessment
+
+16 December 2026: see [the assessment and validation report](docs/BLOCK10I_SECURITY_PERFORMANCE.md). Added bounded isolated adversarial/performance checks and a 293-requirement ASVS 5.0.0 evidence inventory. Fixed signed webhook event-type validation and synchronized the browser close test with the existing mutation guard. No financial/schema or design changes. Local evidence is not independent certification or production approval; MFA/password/session and hosted operational gaps remain explicit release concerns. CI retains three jobs and adds local-pattern SAST, target guards and a small financial performance smoke. No commit, deployment or Block 10J work is authorized.

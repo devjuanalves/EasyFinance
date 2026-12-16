@@ -52,7 +52,8 @@ export function verifyResendWebhook(raw, headers, secret, now = Date.now()) {
   const date = new Date(body?.created_at),
     messageId = body?.data?.email_id;
   if (
-    !states[body?.type] ||
+    typeof body?.type !== 'string' ||
+    !Object.hasOwn(states, body.type) ||
     typeof messageId !== 'string' ||
     !/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(messageId) ||
     !Number.isFinite(date.getTime()) ||

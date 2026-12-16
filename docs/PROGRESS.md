@@ -1,6 +1,6 @@
 # Progress
 
-Current block: **Block 10H — backup, recovery and operational monitoring**. See [the current report](BLOCK10H_BACKUP_MONITORING_RECOVERY.md); prior entries are historical.
+Current block: **Block 10I — internal security and performance assessment**. See [the current report](BLOCK10I_SECURITY_PERFORMANCE.md); prior entries are historical.
 
 ## Completed
 
@@ -234,3 +234,7 @@ Executed 653 passing cases/workflows: 292 Vitest, 177 live API, 31 database, 31 
 ### Block 10H clean-runner CI hotfix (13 December 2026)
 
 Fixed missing `.tmp` parent initialization without changing unique rehearsal-directory creation or backup semantics. A clean-copy encrypted rehearsal passed, alongside 34 operations tests, 31 database integrity tests and 31 restored-copy integrity tests. Lint, formatting, whitespace and preservation gates passed; developer data, migrations, seed and assets remain untouched. See [hotfix evidence](BLOCK10H_BACKUP_MONITORING_RECOVERY.md#clean-runner-directory-hotfix--13-december-2026). Hosted CI rerun is pending; no commit or push performed.
+
+## Block 10I — internal security and performance assessment
+
+16 December 2026: see [the assessment and validation report](BLOCK10I_SECURITY_PERFORMANCE.md). Added bounded isolated adversarial/performance checks and a 293-requirement ASVS 5.0.0 evidence inventory. Fixed signed webhook event-type validation and synchronized the browser close test with the existing mutation guard. No financial/schema or design changes. Local evidence is not independent certification or production approval; MFA/password/session and hosted operational gaps remain explicit release concerns. CI retains three jobs and adds local-pattern SAST, target guards and a small financial performance smoke. No commit, deployment or Block 10J work is authorized.

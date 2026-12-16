@@ -69,3 +69,7 @@ Prepared same-origin API/static hosting, strict hosted configuration and verifie
 ## Block 10H — operational protection
 
 Backup and monitoring code lives under `scripts/operations`, outside the application request path and runtime Docker image. AES-GCM streaming backups have authenticated manifests; fresh-target PG18 restores reuse the financial integrity suite. HTTP counters and lifecycle/worker timestamps add finite operational signals without financial payloads. No public backup/metrics endpoint, schema change, remote upload or active scheduler was added. See [Block 10H](BLOCK10H_BACKUP_MONITORING_RECOVERY.md) for role separation, key recovery, thresholds, failure semantics and tested limits.
+
+## Block 10I — internal security and performance assessment
+
+16 December 2026: see [the assessment and validation report](BLOCK10I_SECURITY_PERFORMANCE.md). Added bounded isolated adversarial/performance checks and a 293-requirement ASVS 5.0.0 evidence inventory. Fixed signed webhook event-type validation and synchronized the browser close test with the existing mutation guard. No financial/schema or design changes. Local evidence is not independent certification or production approval; MFA/password/session and hosted operational gaps remain explicit release concerns. CI retains three jobs and adds local-pattern SAST, target guards and a small financial performance smoke. No commit, deployment or Block 10J work is authorized.

@@ -1,0 +1,32 @@
+rules:
+  - id: dynamic-code-execution
+    languages: [javascript]
+    severity: ERROR
+    message: Dynamic code execution requires explicit security review.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+  - id: unsafe-prisma-sql
+    languages: [javascript]
+    severity: ERROR
+    message: Untyped raw SQL bypasses parameterized query contracts.
+    pattern-either:
+      - pattern: $DB.$queryRawUnsafe(...)
+      - pattern: $DB.$executeRawUnsafe(...)
+  - id: react-raw-html
+    languages: [javascript]
+    severity: WARNING
+    message: Raw HTML sink requires trusted content and sanitization review.
+    pattern: <$TAG dangerouslySetInnerHTML={$VALUE} ... />
+  - id: disabled-tls-verification
+    languages: [javascript]
+    severity: ERROR
+    message: TLS verification must remain enabled.
+    pattern: '{rejectUnauthorized: false}'
+  - id: shell-command-execution
+    languages: [javascript]
+    severity: WARNING
+    message: Shell execution requires a command provenance review.
+    pattern-either:
+      - pattern: exec($COMMAND, ...)
+      - pattern: execSync($COMMAND, ...)

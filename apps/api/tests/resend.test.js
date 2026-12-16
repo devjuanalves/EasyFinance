@@ -337,3 +337,16 @@ it('generic identity delivery accepts a replacement test adapter without provide
   ).toMatchObject({ accepted: true, provider: 'replacement' });
   expect(send).toHaveBeenCalledOnce();
 });
+it('signed inherited-property and non-string event names never become delivery states', () => {
+  for (const type of [
+    'constructor',
+    '__proto__',
+    'toString',
+    ['email.delivered'],
+  ]) {
+    const s = signed({ type });
+    expect(() => verifyResendWebhook(s.raw, s.headers, s.secret)).toThrow(
+      'Invalid delivery event',
+    );
+  }
+});

@@ -9,6 +9,7 @@ export default [
       '**/dist/**',
       '**/coverage/**',
       'database/generated/**',
+      '.tmp/**',
     ],
   },
   js.configs.recommended,

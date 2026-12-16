@@ -35,6 +35,12 @@ jobs:
       - run: npm run ci:backend-check
       - run: npm run ci:infrastructure
       - run: npm run test:operations
+      - run: npm run test:security:guards
+      - name: Local-pattern SAST (no source upload or metrics)
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep"
+          "$RUNNER_TEMP/semgrep/bin/pip" install semgrep==1.189.0
+          "$RUNNER_TEMP/semgrep/bin/semgrep" scan --config scripts/security/semgrep.yml --metrics=off --disable-version-check --error apps/api/src apps/web/src packages/shared/src
       - run: npm run lint && npm run format:check
       - run: npm test
       - run: npm run db:test:offline
@@ -120,6 +126,12 @@ jobs:
           EASYFINANCE_BACKUP_REHEARSAL: 'yes'
         run: npm run operations:rehearse
       - run: npm run test:api:live
+        env:
+          EASYFINANCE_ASSESSMENT: 'yes'
+      - name: Bounded performance and ledger smoke
+        env:
+          EASYFINANCE_ASSESSMENT: 'yes'
+        run: npm run performance:smoke
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e:api
       - run: VITE_AUTH_MODE=api npm run build && npm run ci:hosting-browser

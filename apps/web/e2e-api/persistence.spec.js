@@ -116,6 +116,11 @@ test('real API registration, login, onboarding and persistent ledger across refr
   await expect(
     dialog.getByRole('button', { name: 'Exclude Transaction', exact: true }),
   ).toBeVisible();
+  // Refetched details can render before all dependent queries finish.
+  // Closing is intentionally disabled until the mutation refresh settles.
+  await expect(
+    dialog.getByRole('button', { name: 'Close dialog' }),
+  ).toBeEnabled();
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
   await page
