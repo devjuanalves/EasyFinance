@@ -90,3 +90,7 @@ Encrypted backup/recovery, retention and monitoring preparation is locally valid
 ## Block 10J — final acceptance
 
 See [the acceptance report and release-blocker register](BLOCK10J_FINAL_ACCEPTANCE.md) for the current V1 API/demo scope, logout/relogin and PostgreSQL reconciliation, desktop/mobile evidence, corrected 253-requirement ASVS inventory, and exact validation results. Changes are limited to acceptance coverage, browser-runner isolation, truthful Expenses copy and documentation. Founder-only deployment and external-user release remain blocked by explicit security/hosted operational gates; no risks were accepted, services provisioned, real emails sent or developer database modified. Hosted CI for this block is pending. No commit or Block 11 work is authorized.
+
+## Block 11A — release planning complete, deployment not approved
+
+The [release gate report](BLOCK11A_RELEASE_GATE_READINESS.md) separates synthetic staging (A), founder real data (B) and external beta (C). All remain blocked. Next authorized decisions: code review/hosted CI; residual-image disposition; complete password/session/MFA design; approve identity-aware private access, secret custody, independent encrypted recovery and monitoring. Only separately authorized provisioning can produce the missing hosted evidence. Block 11B is not started.

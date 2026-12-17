@@ -73,3 +73,7 @@ Backup and monitoring code lives under `scripts/operations`, outside the applica
 ## Block 10I — internal security and performance assessment
 
 16 December 2026: see [the assessment and validation report](BLOCK10I_SECURITY_PERFORMANCE.md). Added bounded isolated adversarial/performance checks and a 293-requirement ASVS 5.0.0 evidence inventory. Fixed signed webhook event-type validation and synchronized the browser close test with the existing mutation guard. No financial/schema or design changes. Local evidence is not independent certification or production approval; MFA/password/session and hosted operational gaps remain explicit release concerns. CI retains three jobs and adds local-pattern SAST, target guards and a small financial performance smoke. No commit, deployment or Block 10J work is authorized.
+
+## Block 11A — deployment boundaries
+
+The [release plan](BLOCK11A_RELEASE_GATE_READINESS.md) retains same-origin Express/React, private certificate-verified PostgreSQL 18 and separate disabled worker responsibility. Migration images now receive Debian updates and omit global npm/npx/yarn; Prisma runs through Node directly. Web and test tooling share patched Vite 8.3.7. No API, financial calculation, schema or identity behavior changed. Private networking does not waive TLS verification; APP_ENV does not restrict access. Hosted backup adapters and independent monitoring remain unimplemented release prerequisites. The authoritative ASVS inventory is 253, as corrected in Block 10J; the earlier 293 statement above is historical.

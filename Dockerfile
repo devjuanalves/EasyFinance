@@ -1,6 +1,6 @@
 # Exact Node release; pin reviewed image digests before an approved release.
 FROM node:24.19.0-bookworm-slim AS build
-RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates && apt-get clean
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && apt-get install -y --no-install-recommends openssl ca-certificates && apt-get clean && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json
@@ -25,6 +25,8 @@ RUN npm ci --omit=dev --omit=optional --workspace=@easyfinance/api --workspace=@
 
 # Separate operator artifact: no migration is run by either ordinary entrypoint.
 FROM build AS migration
+# The operator invokes Prisma with Node directly; package managers are not needed.
+RUN rm -rf /usr/local/lib/node_modules/npm /opt/yarn-* && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg
 USER node
 ENTRYPOINT ["node", "node_modules/prisma/build/index.js"]
 CMD ["migrate", "status"]

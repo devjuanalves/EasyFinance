@@ -144,3 +144,7 @@ Prepared same-origin API/static hosting, strict hosted configuration and verifie
 ## Block 10J — final acceptance
 
 See [the acceptance report and release-blocker register](docs/BLOCK10J_FINAL_ACCEPTANCE.md) for the current V1 API/demo scope, logout/relogin and PostgreSQL reconciliation, desktop/mobile evidence, corrected 253-requirement ASVS inventory, and exact validation results. Changes are limited to acceptance coverage, browser-runner isolation, truthful Expenses copy and documentation. Founder-only deployment and external-user release remain blocked by explicit security/hosted operational gates; no risks were accepted, services provisioned, real emails sent or developer database modified. Hosted CI for this block is pending. No commit or Block 11 work is authorized.
+
+## Block 11A — release gates
+
+See [release readiness](docs/BLOCK11A_RELEASE_GATE_READINESS.md) for scoped Vite/migration-image fixes, 678 local passing cases/workflows, current advisory evidence and Railway staging planning. Synthetic staging, founder-only use and external beta remain blocked pending their explicit security/operational approvals. No deployment or hosted CI for this change is claimed.

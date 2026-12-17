@@ -242,3 +242,7 @@ Fixed missing `.tmp` parent initialization without changing unique rehearsal-dir
 ## Block 10J — final acceptance
 
 See [the acceptance report and release-blocker register](BLOCK10J_FINAL_ACCEPTANCE.md) for the current V1 API/demo scope, logout/relogin and PostgreSQL reconciliation, desktop/mobile evidence, corrected 253-requirement ASVS inventory, and exact validation results. Changes are limited to acceptance coverage, browser-runner isolation, truthful Expenses copy and documentation. Founder-only deployment and external-user release remain blocked by explicit security/hosted operational gates; no risks were accepted, services provisioned, real emails sent or developer database modified. Hosted CI for this block is pending. No commit or Block 11 work is authorized.
+
+## Block 11A — 17 December 2026
+
+Completed release-blocker consolidation and private-staging planning from clean baseline `47c4ae5` on `feat/backend-11a`. Patched Vite 8.3.5 to 8.3.7 (all consumers), upgraded migration-stage Debian packages and removed unused global package managers. Added a failing-before/passing-after resolver regression and migration hygiene assertion. Final local suites: 678 cases/workflows passed. Runtime retains nine high advisory entries; all release gates remain blocked. See [full evidence and approvals](BLOCK11A_RELEASE_GATE_READINESS.md). No schema, seed, original asset or product-screen change; no developer DB operation, provisioning, commit or push.

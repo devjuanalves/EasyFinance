@@ -3,6 +3,59 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { disposableDatabaseUrl } from '../../database/scripts/safety.js';
 import { rehearsalTarget } from '../operations/backup-safety.js';
+test('Vite virtual module input cannot grant access to an outside canary', async () => {
+  const { createServer } = await import('vite');
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const directory = await mkdtemp(join(tmpdir(), 'easyfinance-vite-'));
+  const root = join(directory, 'web');
+  const canary = join(directory, 'fictional-canary.txt');
+  let server;
+  try {
+    await mkdir(root);
+    await writeFile(canary, 'FICTIONAL-CANARY-NOT-A-CREDENTIAL');
+    server = await createServer({
+      configFile: false,
+      root,
+      logLevel: 'silent',
+      server: {
+        host: '127.0.0.1',
+        port: 0,
+        fs: { strict: true, allow: [root] },
+      },
+    });
+    await server.listen();
+    const origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+    const path = '/@fs' + canary;
+    assert.equal((await fetch(origin + path)).status, 403);
+    const suffix =
+      '`);}});\nimport ' +
+      JSON.stringify(path) +
+      ';\nvar z=new Proxy({}, {get(_, key) {throw new Error(`';
+    const loaded = await server.environments.client.pluginContainer.load(
+      '__vite-browser-external:' + suffix,
+    );
+    assert.ok(
+      !loaded.code.includes('\nimport ' + JSON.stringify(path)),
+      'Untrusted module ID must not become an import statement',
+    );
+    await fetch(
+      origin +
+        '/@id/__vite-browser-external:' +
+        encodeURIComponent(suffix) +
+        '?import',
+    );
+    const response = await fetch(origin + path);
+    assert.equal(response.status, 403);
+    assert.ok(
+      !(await response.text()).includes('FICTIONAL-CANARY-NOT-A-CREDENTIAL'),
+    );
+  } finally {
+    await server?.close();
+    await rm(directory, { recursive: true, force: true });
+  }
+});
 test('backup rehearsal requires separate isolated cluster and explicit acknowledgement', () => {
   const base = {
     DATABASE_URL:

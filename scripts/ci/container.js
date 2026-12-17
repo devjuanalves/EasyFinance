@@ -13,6 +13,20 @@ const docker = (...args) =>
 try {
   docker('build', '--target', 'runtime', '-t', image, '.');
   docker('build', '--target', 'migration', '-t', name + ':migration', '.');
+  docker(
+    'run',
+    '--rm',
+    '--network',
+    'none',
+    '--read-only',
+    '--entrypoint',
+    'node',
+    name + ':migration',
+    '-e',
+    `const fs=require('node:fs'),assert=require('node:assert/strict');
+    assert.notEqual(process.getuid(),0);
+    for(const f of ['/usr/local/lib/node_modules/npm','/usr/local/bin/npm','/usr/local/bin/npx','/usr/local/bin/yarn']) assert.equal(fs.existsSync(f),false,f);`,
+  );
   const migrationVersion = docker(
     'run',
     '--rm',
