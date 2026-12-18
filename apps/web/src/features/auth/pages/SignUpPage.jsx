@@ -98,7 +98,7 @@ export default function SignUpPage() {
               value={values.password}
               onChange={update}
               error={errors.password}
-              hint="Use at least 12 characters. A memorable passphrase works well."
+              hint="Use at least 15 characters. A memorable passphrase works well."
               required
             />
             <PasswordField

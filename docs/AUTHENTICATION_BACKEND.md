@@ -49,3 +49,7 @@ Block 10E adds one encrypted PostgreSQL outbox (38 application tables), atomic i
 ## Block 10F — provider-independent Resend integration
 
 The encrypted outbox now supports a disabled-by-default Resend adapter, immutable message snapshots, shared conservative quota reservations and signed raw-body delivery events. One additive provider-budget table brings the total to 39 application tables; historical migrations and the developer database are preserved. No real emails or provider configuration were enabled. See [Block 10F integration](BLOCK10F_RESEND_INTEGRATION.md) for activation prerequisites, API/webhook contracts, limits, migration/grants, exact local checks and remaining production blockers.
+
+## Block 11A.1 policy update
+
+New credentials require 15–128 Unicode code points and contextual screening. Production password creation fails closed without a verified operator-mounted offline corpus; existing credentials retain login compatibility. Sessions expire after 30 minutes of inactivity without extending absolute expiry, retain at most five parallel sessions, and replacement login revokes the supplied same-user session. See [configuration, tests and remaining gaps](BLOCK11A1_SECURITY_HARDENING.md). No complete MFA or session-inventory UI is claimed.

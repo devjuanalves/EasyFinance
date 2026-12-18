@@ -1079,3 +1079,19 @@ test('API cannot alter provider identity or quota, worker cannot read credential
     workerDb.$queryRaw`SELECT password_hash FROM users LIMIT 0`,
   );
 });
+
+test('reset rejects an unsafe new password without consuming the proof or revoking sessions', async () => {
+  const f = await fixture();
+  await f.service.requestReset(f.email);
+  const token = raw(f);
+  await assert.rejects(f.service.reset(token, 'EasyFinance123456'), {
+    code: 'VALIDATION',
+  });
+  const proof = await db.passwordResetToken.findUnique({
+    where: { tokenHash: tokenHash('reset:' + token) },
+  });
+  assert.equal(proof.usedAt, null);
+  assert.ok(await f.auth.session(f.actor));
+  await f.service.reset(token, password + 'safe');
+  await assert.rejects(f.auth.session(f.actor), { code: 'UNAUTHENTICATED' });
+});

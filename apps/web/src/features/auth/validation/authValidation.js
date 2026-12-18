@@ -1,4 +1,4 @@
-export const PASSWORD_MIN_LENGTH = 12;
+export const PASSWORD_MIN_LENGTH = 15;
 export const DEFAULT_PREFERENCES = Object.freeze({
   language: 'en-AU',
   workspaceName: 'Personal Finance',
@@ -31,8 +31,8 @@ export function validateSignUp(values) {
   else if (values.fullName.trim().length > 100)
     errors.fullName = 'Use 100 characters or fewer.';
   // A length-only policy supports passphrases without arbitrary composition rules.
-  if (values.password && values.password.length < PASSWORD_MIN_LENGTH)
-    errors.password = 'Use at least 12 characters.';
+  if (values.password && [...values.password].length < PASSWORD_MIN_LENGTH)
+    errors.password = 'Use at least 15 characters.';
   if (!values.confirmPassword)
     errors.confirmPassword = 'Confirm your password.';
   else if (values.password !== values.confirmPassword)

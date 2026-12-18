@@ -45,7 +45,12 @@ export function email(value) {
   return v;
 }
 export function password(value) {
-  if (typeof value !== 'string' || value.length < 12 || value.length > 128)
+  if (
+    typeof value !== 'string' ||
+    [...value].length < 12 ||
+    [...value].length > 128 ||
+    !value.isWellFormed()
+  )
     fail('Use a password of 12–128 characters.');
   return value;
 }

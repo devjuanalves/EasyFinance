@@ -2,7 +2,12 @@ import * as v from '../validation/contracts.js';
 import { authentication } from '../services/auth.js';
 import { workspaces } from '../services/workspaces.js';
 import { ledger } from '../services/ledger.js';
-import { sessionCookie, clearSessionCookie } from '../security/http.js';
+import {
+  sessionCookie,
+  clearSessionCookie,
+  cookieToken,
+  tokenHash,
+} from '../security/http.js';
 export function controllers(db, config) {
   const auth = authentication(db),
     ws = workspaces(db),
@@ -32,11 +37,14 @@ export function controllers(db, config) {
         typeof req.body.rememberMe !== 'boolean'
       )
         v.fail();
-      const result = await auth.login({
-        email: v.email(req.body.email),
-        password: v.password(req.body.password),
-        rememberMe: req.body.rememberMe,
-      });
+      const result = await auth.login(
+        {
+          email: v.email(req.body.email),
+          password: v.password(req.body.password),
+          rememberMe: req.body.rememberMe,
+        },
+        cookieToken(req) ? tokenHash(cookieToken(req)) : null,
+      );
       sessionCookie(res, result.token, secure, req.body.rememberMe);
       return result.user;
     }),

@@ -186,3 +186,7 @@ The Vite resolver assertion failed before the patch and passes afterward. The re
 ## Remaining external actions and next steps
 
 Review the scoped code/dependency changes and this register; authorize a commit/push and run hosted CI separately. Assign security/operations owners; resolve or formally review residual image findings; design password/session/MFA completion; approve a private-access topology and independent backup/secret custody. Only then authorize synthetic provisioning and execute the hosted checklist. Founder-only and external-user releases require their own evidence and approvals. No Block 11B, purchase, deployment or real email is started.
+
+## Block 11A.1 follow-up — 18 December 2026
+
+See [targeted hardening](BLOCK11A1_SECURITY_HARDENING.md). Register 11A-05 is partially remediated through 15-character creation policy, context screening and fail-closed production offline-corpus support; actual common/breached corpus coverage remains blocked. 11A-07 now has a tested 30-minute idle limit, five-session cap and replacement-login revocation; inventory/revoke-all and hosted policy review remain. 11A-06 MFA is explicitly deferred as a complete separate design. All A/B/C decisions remain blocked. Historical counts and image evidence above remain dated baseline results.

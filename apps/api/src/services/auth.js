@@ -1,3 +1,4 @@
+import { newPassword } from '../security/password-policy.js';
 import { securityEvent } from '../repositories/security-events.js';
 import { randomBytes } from 'node:crypto';
 import { hashPassword, verifyPassword } from '../security/passwords.js';
@@ -11,7 +12,9 @@ import {
 export function authentication(db) {
   return {
     async register(input) {
-      const passwordHash = await hashPassword(input.password);
+      const passwordHash = await hashPassword(
+        newPassword(input.password, input.email),
+      );
       try {
         await db.user.create({
           data: { email: input.email, fullName: input.fullName, passwordHash },
@@ -24,7 +27,7 @@ export function authentication(db) {
           'Registration request processed. Sign in to continue; recovery email is not available.',
       };
     },
-    async login(input) {
+    async login(input, previousHash = null) {
       const user = await db.user.findUnique({ where: { email: input.email } });
       const ok = await verifyPassword(input.password, user?.passwordHash);
       if (!ok || user.status !== 'active') {
@@ -43,11 +46,41 @@ export function authentication(db) {
           current.status !== 'active'
         )
           throw unauthorized();
+        if (previousHash) {
+          const revoked = await tx.authSession.updateMany({
+            where: {
+              userId: user.id,
+              tokenHash: previousHash,
+              revokedAt: null,
+            },
+            data: { revokedAt: new Date() },
+          });
+          if (revoked.count)
+            await securityEvent(tx, 'session_revoked', user.id);
+        }
+        // Serialize concurrent logins with the user lock; keep at most five sessions.
+        const existing = await tx.authSession.findMany({
+          where: {
+            userId: user.id,
+            revokedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          select: { id: true },
+        });
+        if (existing.length >= 5) {
+          await tx.authSession.updateMany({
+            where: { id: { in: existing.slice(4).map((s) => s.id) } },
+            data: { revokedAt: new Date() },
+          });
+          await securityEvent(tx, 'session_revoked', user.id);
+        }
         const token = randomBytes(32).toString('hex');
         await tx.authSession.create({
           data: {
             userId: user.id,
             tokenHash: tokenHash(token),
+            lastSeenAt: new Date(),
             expiresAt: new Date(
               Date.now() + (input.rememberMe ? 7 * 86400000 : 12 * 3600000),
             ),
@@ -84,7 +117,11 @@ export function authentication(db) {
           );
         await tx.user.update({
           where: { id: u.id },
-          data: { passwordHash: await hashPassword(input.password) },
+          data: {
+            passwordHash: await hashPassword(
+              newPassword(input.password, u.email),
+            ),
+          },
         });
         await tx.authSession.updateMany({
           where: { userId: u.id, revokedAt: null },

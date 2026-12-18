@@ -1,3 +1,4 @@
+import { newPassword } from '../security/password-policy.js';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../security/http.js';
 import { hashPassword, verifyPassword } from '../security/passwords.js';
@@ -68,7 +69,6 @@ export function identityService(db, config, transport) {
         where: { tokenHash: hash },
       });
       if (!found) throw invalid();
-      const passwordHash = await hashPassword(password);
       return db.$transaction(
         async (tx) => {
           await tx.$queryRaw`SELECT id FROM users WHERE id=${found.userId}::uuid FOR UPDATE`;
@@ -87,7 +87,11 @@ export function identityService(db, config, transport) {
             throw invalid();
           await tx.user.update({
             where: { id: user.id },
-            data: { passwordHash },
+            data: {
+              passwordHash: await hashPassword(
+                newPassword(password, user.email),
+              ),
+            },
           });
           await tx.passwordResetToken.updateMany({
             where: { userId: user.id, usedAt: null },

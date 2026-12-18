@@ -176,7 +176,7 @@ describe('Registration', () => {
     await user.type(screen.getByLabelText('Confirm password'), 'different');
     await user.click(screen.getByRole('button', { name: 'Create account' }));
     expect(screen.getByText('Enter a valid email address.')).toBeVisible();
-    expect(screen.getByText('Use at least 12 characters.')).toBeVisible();
+    expect(screen.getByText('Use at least 15 characters.')).toBeVisible();
     expect(screen.getByText('Passwords do not match.')).toBeVisible();
   });
   it('navigates successful simulated registration to onboarding with the name prefilled', async () => {

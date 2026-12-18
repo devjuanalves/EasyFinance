@@ -1,6 +1,11 @@
 import { ApiError } from '../validation/contracts.js';
+export const SESSION_IDLE_MS = 30 * 60 * 1000;
 export const unauthorized = () =>
-  new ApiError(401, 'UNAUTHENTICATED', 'Sign in to continue.');
+  new ApiError(
+    401,
+    'UNAUTHENTICATED',
+    'Your session is unavailable or expired. Sign in again.',
+  );
 export const missing = () =>
   new ApiError(404, 'NOT_FOUND', 'Record not found.');
 export async function activeSession(db, hash) {
@@ -12,6 +17,7 @@ export async function activeSession(db, hash) {
     !s ||
     s.revokedAt ||
     s.expiresAt <= new Date() ||
+    (s.lastSeenAt ?? s.createdAt).getTime() + SESSION_IDLE_MS <= Date.now() ||
     s.user.status !== 'active'
   )
     throw unauthorized();
@@ -22,6 +28,10 @@ export async function withActor(db, auth, fn) {
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id=${auth.userId}::uuid FOR UPDATE`;
       await activeSession(tx, auth.hash);
+      await tx.authSession.update({
+        where: { tokenHash: auth.hash },
+        data: { lastSeenAt: new Date() },
+      });
       return fn(tx);
     },
     { timeout: 10000 },

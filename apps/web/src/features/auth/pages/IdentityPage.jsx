@@ -124,11 +124,11 @@ export default function IdentityPage({ mode }) {
                   e.preventDefault();
                   if (
                     mode === 'reset' &&
-                    (password.length < 12 ||
-                      password.length > 128 ||
+                    ([...password].length < 15 ||
+                      [...password].length > 128 ||
                       password !== confirm)
                   ) {
-                    setError('Use 12–128 characters and matching passwords.');
+                    setError('Use 15–128 characters and matching passwords.');
                     return;
                   }
                   run(mode === 'reset' ? '/auth/reset' : '/auth/verify', {

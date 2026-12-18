@@ -62,6 +62,12 @@ export default function LoginPage() {
         </p>
       }
     >
+      {API_MODE && (
+        <p>
+          Sessions expire after 30 minutes without activity. Up to five
+          signed-in sessions are retained.
+        </p>
+      )}
       {API_MODE && params.has('registered') && (
         <p role="status">
           Registration request processed. Sign in to continue. Existing accounts

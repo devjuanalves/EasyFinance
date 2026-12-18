@@ -246,3 +246,9 @@ See [the acceptance report and release-blocker register](BLOCK10J_FINAL_ACCEPTAN
 ## Block 11A — 17 December 2026
 
 Completed release-blocker consolidation and private-staging planning from clean baseline `47c4ae5` on `feat/backend-11a`. Patched Vite 8.3.5 to 8.3.7 (all consumers), upgraded migration-stage Debian packages and removed unused global package managers. Added a failing-before/passing-after resolver regression and migration hygiene assertion. Final local suites: 678 cases/workflows passed. Runtime retains nine high advisory entries; all release gates remain blocked. See [full evidence and approvals](BLOCK11A_RELEASE_GATE_READINESS.md). No schema, seed, original asset or product-screen change; no developer DB operation, provisioning, commit or push.
+
+## Block 11A.1 — targeted security hardening
+
+From clean `1cd8647` on `feat/backend-11a-hardening`: strengthened new-password validation and offline screening configuration, implemented persisted 30-minute idle timeout and serialized five-session cap/replacement login, and updated auth messages. No migration or financial behavior change. See [hardening evidence](BLOCK11A1_SECURITY_HARDENING.md) for final tests, image findings and explicit MFA/corpus/session-inventory limitations. All release gates remain blocked.
+
+Block 11A.1 final local validation: **691 passing cases/workflows** (297 Vitest, 204 live API, 31 database, 31 restored integrity, 14 offline, 34 operations, 9 infrastructure, 50 demo browser, 18 API browser, 2 HTTPS and 1 target guard). Both builds, Docker startup, Prisma, lint/format, audit and preservation passed. Container advisories remain unchanged and Gates A/B/C remain blocked. See [full evidence](BLOCK11A1_SECURITY_HARDENING.md). No hosted CI or commit is claimed.
