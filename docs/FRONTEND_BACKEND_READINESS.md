@@ -149,3 +149,7 @@ Functional integration remains preserved; [678 current local cases/workflows](BL
 ## Block 11A.2 — MFA integration
 
 Login and Account security now support real API-mode TOTP challenges, enrollment/replacement, recovery-code regeneration and factor removal. Challenges and one-time secrets remain in component memory, with no browser persistence. Factor changes invalidate sessions; password reset preserves enabled MFA. Desktop/mobile lifecycle evidence and exact validation results are in [the MFA report](BLOCK11A2_MFA_IMPLEMENTATION.md). Demo authentication remains explicit. Gates A/B/C remain blocked pending production policy, reviewed password corpus, key/recovery operations, image findings, independent assessment and hosted infrastructure validation.
+
+## Block 11A.3 — identity controls
+
+Account security provides owned-session inventory and fresh-proof revocation. Mandated unenrolled users are routed to enrollment while server business operations deny access; optional MFA behavior is preserved. No new screen or schema is introduced. See [final readiness](BLOCK11A3_FINAL_SECURITY_READINESS.md) for desktop/mobile evidence, corpus and hosted requirements.

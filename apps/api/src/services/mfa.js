@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto';
+import { requiresMfa } from '../security/mfa-policy.js';
 import QRCode from 'qrcode';
 import { Prisma } from '../../../../database/generated/client/index.js';
 import { ApiError } from '../validation/contracts.js';
-import { withActor } from '../repositories/access.js';
+import { withIdentityActor as withActor } from '../repositories/access.js';
 import { issueSession } from '../repositories/sessions.js';
 import { securityEvent } from '../repositories/security-events.js';
 import { consumeIdentityLimit } from '../security/identity-rate.js';
@@ -60,7 +61,7 @@ async function recoveryCodes(tx, userId) {
   });
   return codes;
 }
-async function consumeProof(tx, factor, code, keys) {
+export async function consumeProof(tx, factor, code, keys) {
   if (typeof code !== 'string') return false;
   if (/^[a-f0-9]{32}$/.test(code)) {
     const used = await tx.mfaRecoveryCode.updateMany({
@@ -204,6 +205,12 @@ export function mfaService(db, keys = process.env) {
       }),
     disable: (auth, input) =>
       management(auth, async (tx) => {
+        if (requiresMfa(auth.userId))
+          throw new ApiError(
+            403,
+            'MFA_REQUIRED',
+            'Your account requires MFA. Replace the authenticator instead of removing it.',
+          );
         await password(tx, auth.userId, input.currentPassword);
         const f = await get(tx, auth.userId);
         if (!f?.active || !(await consumeProof(tx, f, input.code, keys)))

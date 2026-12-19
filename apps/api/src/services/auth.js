@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword } from '../security/passwords.js';
 import { tokenHash } from '../security/http.js';
 import { ApiError } from '../validation/contracts.js';
 import {
-  withActor,
+  withIdentityActor as withActor,
   sessionUser,
   unauthorized,
 } from '../repositories/access.js';

@@ -1,6 +1,7 @@
 import {
   api,
   setUnauthorizedHandler,
+  setEnrollmentHandler,
 } from '../../../services/persistentApi.js';
 export function createApiAuthService() {
   let user = { loading: true };
@@ -10,6 +11,9 @@ export function createApiAuthService() {
     listeners.forEach((fn) => fn());
   };
   setUnauthorizedHandler(() => emit(null));
+  setEnrollmentHandler(() => {
+    if (user) emit({ ...user, enrollmentRequired: true });
+  });
   const service = {
     subscribe(fn) {
       listeners.add(fn);

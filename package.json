@@ -50,7 +50,8 @@
     "operations:rehearse": "node scripts/operations/backup-rehearsal.js",
     "test:security:guards": "node --test scripts/security/target.test.js",
     "performance:smoke": "node scripts/performance/benchmark.js --smoke",
-    "performance:benchmark": "node scripts/performance/benchmark.js"
+    "performance:benchmark": "node scripts/performance/benchmark.js",
+    "operations:password-corpus": "node scripts/operations/password-corpus.js"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

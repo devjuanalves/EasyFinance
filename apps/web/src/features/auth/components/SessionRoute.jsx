@@ -18,11 +18,22 @@ export default function SessionRoute({ children, access = 'complete' }) {
     );
   if (access === 'guest')
     return user ? (
-      <Navigate to={user.onboardingComplete ? '/' : '/onboarding'} replace />
+      <Navigate
+        to={
+          user.enrollmentRequired
+            ? '/account-security'
+            : user.onboardingComplete
+              ? '/'
+              : '/onboarding'
+        }
+        replace
+      />
     ) : (
       children
     );
   if (!user) return <Navigate to="/login" replace />;
+  if (user.enrollmentRequired && access !== 'identity')
+    return <Navigate to="/account-security" replace />;
   if (access === 'complete' && !user.onboardingComplete)
     return <Navigate to="/onboarding" replace />;
   if (access === 'onboarding' && user.onboardingComplete)

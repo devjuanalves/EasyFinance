@@ -20,11 +20,23 @@ export function offlinePasswordSet(source = process.env) {
   }
   const expected = source.PASSWORD_BLOCKLIST_SHA256;
   try {
+    const reviewed = source.PASSWORD_BLOCKLIST_REVIEWED_AT;
+    if (source.NODE_ENV === 'production' || reviewed) {
+      const date = Date.parse(reviewed);
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(reviewed || '') ||
+        !Number.isFinite(date) ||
+        new Date(date).toISOString().slice(0, 10) !== reviewed ||
+        date > Date.now() ||
+        Date.now() - date > 90 * 86400000
+      )
+        throw unavailable();
+    }
     if (!isAbsolute(path) || !/^[a-f0-9]{64}$/.test(expected || ''))
       throw unavailable();
     const stat = statSync(path);
     if (!stat.isFile() || stat.size > 20 * 1024 * 1024) throw unavailable();
-    const identity = `${path}:${expected}:${stat.mtimeMs}:${stat.size}`;
+    const identity = `${path}:${expected}:${stat.mtimeMs}:${stat.ctimeMs}:${stat.size}`;
     if (cached?.identity === identity) return cached.values;
     const bytes = readFileSync(path);
     if (createHash('sha256').update(bytes).digest('hex') !== expected)

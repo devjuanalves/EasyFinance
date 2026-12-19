@@ -1,5 +1,9 @@
 export const API_MODE = import.meta.env.VITE_AUTH_MODE === 'api';
 let onUnauthorized = () => {};
+let onEnrollmentRequired = () => {};
+export function setEnrollmentHandler(handler) {
+  onEnrollmentRequired = handler;
+}
 export function setUnauthorizedHandler(handler) {
   onUnauthorized = handler;
 }
@@ -24,9 +28,12 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   }
   const result = await response.json().catch(() => null);
   if (!response.ok) {
+    if (result?.error?.code === 'MFA_ENROLLMENT_REQUIRED')
+      onEnrollmentRequired();
     if (
       response.status === 401 &&
       !path.startsWith('/auth/mfa') &&
+      !path.startsWith('/auth/sessions') &&
       !['/auth/login', '/auth/password', '/auth/email-change'].includes(path)
     )
       onUnauthorized();

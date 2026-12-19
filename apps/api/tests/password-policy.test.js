@@ -42,11 +42,30 @@ test('offline hash corpus rejects matches, verifies integrity and rejects malfor
   ].join('\n');
   const source = {
     NODE_ENV: 'production',
+    PASSWORD_BLOCKLIST_REVIEWED_AT: new Date().toISOString().slice(0, 10),
     PASSWORD_BLOCKLIST_FILE: file,
     PASSWORD_BLOCKLIST_SHA256: hash(content),
   };
   try {
     writeFileSync(file, content, { mode: 0o600 });
+    expect(() =>
+      offlinePasswordSet({
+        ...source,
+        PASSWORD_BLOCKLIST_REVIEWED_AT: '2000-01-01',
+      }),
+    ).toThrow('unavailable');
+    expect(() =>
+      offlinePasswordSet({
+        ...source,
+        PASSWORD_BLOCKLIST_REVIEWED_AT: '2999-01-01',
+      }),
+    ).toThrow('unavailable');
+    expect(() =>
+      offlinePasswordSet({
+        ...source,
+        PASSWORD_BLOCKLIST_REVIEWED_AT: undefined,
+      }),
+    ).toThrow('unavailable');
     expect(offlinePasswordSet(source).size).toBe(3000);
     expect(() => newPassword(candidate, '', source)).toThrow('unsafe-password');
     expect(newPassword('a different synthetic passphrase', '', source)).toBe(

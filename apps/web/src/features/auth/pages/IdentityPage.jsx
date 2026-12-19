@@ -1,4 +1,6 @@
 import MfaSettings from '../components/MfaSettings.jsx';
+import SessionSettings from '../components/SessionSettings.jsx';
+import { useAuth } from '../hooks/useAuth.js';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -11,6 +13,7 @@ import {
 } from '../components/FormControls.jsx';
 import { api, API_MODE } from '../../../services/persistentApi.js';
 export default function IdentityPage({ mode }) {
+  const user = useAuth();
   const [token, setToken] = useState(
     () => new URLSearchParams(window.location.hash.slice(1)).get('token') || '',
   );
@@ -231,6 +234,14 @@ export default function IdentityPage({ mode }) {
                 </>
               )}
               <MfaSettings />
+              {user?.enrollmentRequired && (
+                <p role="alert">
+                  Your account requires MFA enrollment before financial access.
+                  Set up an authenticator above, save recovery codes, then sign
+                  in again.
+                </p>
+              )}
+              <SessionSettings />
               <h2>Recent security activity</h2>
               {events.data && (
                 <ul>

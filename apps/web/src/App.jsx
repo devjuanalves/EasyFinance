@@ -123,7 +123,7 @@ export default function App() {
         <Route
           path="/account-security"
           element={
-            <SessionRoute>
+            <SessionRoute access="identity">
               <IdentityPage mode="account" />
             </SessionRoute>
           }

@@ -1,3 +1,5 @@
+import { mfaPolicy } from '../security/mfa-policy.js';
+import { mfaCipher } from '../security/mfa.js';
 import { hostingConfig } from './hosting.js';
 import { emailConfig } from '../notifications/config.js';
 import { payloadCipher } from '../notifications/crypto.js';
@@ -8,6 +10,9 @@ dotenv.config({
   quiet: true,
 });
 export function parseEnv(source = process.env) {
+  const policy = mfaPolicy(source);
+  if (policy.mode !== 'off' || source.MFA_KEY_ID || source.MFA_KEYS_JSON)
+    mfaCipher(source);
   const port = Number(source.API_PORT ?? source.PORT ?? 3001);
   if (!Number.isInteger(port) || port < 1 || port > 65535)
     throw new Error('API_PORT must be an integer from 1 to 65535');

@@ -98,3 +98,7 @@ The [release gate report](BLOCK11A_RELEASE_GATE_READINESS.md) separates syntheti
 ## Block 11A.2 — scoped MFA
 
 Implement the complete optional TOTP lifecycle using additive user-owned persistence, fresh reauthentication, replay protection and recovery codes. Validation and release-policy limitations are tracked in [MFA implementation](BLOCK11A2_MFA_IMPLEMENTATION.md). No automatic enrollment, production release or subsequent block is authorized.
+
+## Block 11A.3 — review before staging
+
+Complete scoped session revocation, mandatory-MFA rollout controls, corpus operator validation, Docker disposition and key/recovery runbooks. Preserve all 43 tables and prior integrations. Remaining separately approved work is corpus provisioning/coverage, immutable hosted-image review, private access/TLS, key custody and independent recovery/monitoring evidence. Gates A/B/C stay blocked; no Block 11B work is authorized. See [readiness evidence](BLOCK11A3_FINAL_SECURITY_READINESS.md).

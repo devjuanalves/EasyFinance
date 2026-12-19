@@ -57,3 +57,7 @@ New credentials require 15–128 Unicode code points and contextual screening. P
 ## Block 11A.2 — MFA
 
 Login now returns a pending challenge for enabled accounts; no authenticated session exists until factor/recovery proof. Management uses fresh password proof, encryption keys and atomic user locking. See [MFA implementation and rollout](BLOCK11A2_MFA_IMPLEMENTATION.md). Existing password reset preserves MFA. The mandatory-production MFA policy remains pending.
+
+## Block 11A.3 — remaining local controls
+
+Own-session inventory/revocation now requires fresh password and, for enabled accounts, fresh MFA proof. `MFA_ENFORCEMENT=off|cohort|all` defaults off; cohort uses immutable UUIDs in `MFA_REQUIRED_USER_IDS`. Mandated unenrolled accounts retain only identity/enrollment/session management; business services check under the user lock. Configured invalid MFA keys or mandatory policy without keys fail startup. Production password screening additionally requires a valid `PASSWORD_BLOCKLIST_REVIEWED_AT` within 90 days; the operator CLI validates structure, never corpus coverage. No actual corpus is provisioned. [The Block 11A.3 report](BLOCK11A3_FINAL_SECURITY_READINESS.md) defines rollout, corpus and key recovery procedures.

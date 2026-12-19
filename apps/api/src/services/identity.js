@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../security/http.js';
 import { hashPassword, verifyPassword } from '../security/passwords.js';
 import { ApiError } from '../validation/contracts.js';
-import { withActor } from '../repositories/access.js';
+import { withIdentityActor as withActor } from '../repositories/access.js';
 import { securityEvent } from '../repositories/security-events.js';
 import { notificationQueue } from '../notifications/outbox.js';
 import { identityDelivery } from '../security/identity-mail.js';

@@ -113,3 +113,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 11A.2 — MFA contracts
 
 The additive `/auth/mfa` status and `/auth/mfa/{enroll,activate,cancel,recovery-codes,disable,complete}` operations are documented with inputs, auth/CSRF boundaries and errors in [MFA contracts](BLOCK11A2_MFA_IMPLEMENTATION.md#database-and-api). `/auth/login` may return `{mfaRequired:true,challenge}` instead of a user; clients must not treat it as a session.
+
+## Block 11A.3 — session management and policy
+
+`GET /api/v1/auth/sessions` returns owned active session UUID/createdAt/lastSeenAt/expiresAt/current metadata only. `POST /api/v1/auth/sessions/revoke` accepts scope `selected|others|all`, sessionId only for selected, currentPassword and code when MFA is enabled; fresh proofs, CSRF, strict shape, ownership and user-row transaction locking are enforced. Returns revoked count and signInAgain; current revocation clears the cookie. Existing `session_revoked` events are reused. Mandatory cohort/all policy returns `MFA_ENROLLMENT_REQUIRED` (403) for business access until enrolled; identity/session-management routes remain available. See [final security readiness](BLOCK11A3_FINAL_SECURITY_READINESS.md).

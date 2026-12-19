@@ -194,3 +194,7 @@ See [targeted hardening](BLOCK11A1_SECURITY_HARDENING.md). Register 11A-05 is pa
 ## Block 11A.2 follow-up
 
 Register 11A-06 now has implemented TOTP enrollment, login challenge, recovery, factor replacement/removal and session assurance, with local validation tracked in [the MFA report](BLOCK11A2_MFA_IMPLEMENTATION.md). Mandatory production-account policy, key custody, independent review and hosted evidence remain pending. Gates A/B/C remain blocked; this does not accept residual image findings or password-corpus gaps.
+
+## Block 11A.3 — current register disposition (19 December 2026)
+
+This update supersedes historical absence statements above, without approving a gate. 11A-07 session inventory/revocation is implemented and locally verified, including fresh password/factor proof and concurrency; V7.5.2 advances to locally verified. 11A-06 now has opt-in cohort/all enforcement and enrollment-only access, but approved rollout, key custody and hosted review remain blocked. 11A-05 has offline integrity/freshness/operator validation; actual common/breached corpus coverage is still blocked. 11A-03 retains nine high findings after refreshed builds; 11A-04 retains documented local MiniZip non-applicability requiring target-artifact review. 11A-08/09/10/11/12/17/18 remain operational, assurance and hosted blockers. Gate A/B/C remain blocked. See [the complete condition matrix and evidence](BLOCK11A3_FINAL_SECURITY_READINESS.md).

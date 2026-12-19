@@ -1,4 +1,5 @@
 import { mfaControllers } from '../controllers/mfa.js';
+import { sessionControllers } from '../controllers/session-management.js';
 import { identityControllers } from '../controllers/identity.js';
 import { identityRate } from '../security/identity-rate.js';
 import { dashboardControllers } from '../controllers/dashboard.js';
@@ -52,6 +53,9 @@ export function v1Router(db, config, transport) {
   const mfa = mfaControllers(db, config);
   r.post('/auth/mfa/complete', authRate, sharedRate, mfa.complete);
   r.use(authenticate(db));
+  const sessions = sessionControllers(db, config);
+  r.get('/auth/sessions', sessions.list);
+  r.post('/auth/sessions/revoke', authRate, sharedRate, sessions.revoke);
   r.get('/auth/mfa', mfa.status);
   r.post('/auth/mfa/enroll', authRate, sharedRate, mfa.begin);
   r.post('/auth/mfa/cancel', authRate, sharedRate, mfa.cancel);

@@ -152,3 +152,7 @@ See [release readiness](docs/BLOCK11A_RELEASE_GATE_READINESS.md) for scoped Vite
 ## Block 11A.2 — authenticator MFA
 
 [The MFA implementation report](docs/BLOCK11A2_MFA_IMPLEMENTATION.md) records TOTP enrollment, pending login challenges, recovery codes, server-side session assurance and the additive 43-table foundation. Existing financial screens and demo mode are preserved. Production MFA policy, key custody, recovery operations, reviewed password corpus and other release gates remain pending; local verification does not approve deployment.
+
+## Block 11A.3 — final security readiness
+
+[The readiness report](docs/BLOCK11A3_FINAL_SECURITY_READINESS.md) documents own-session inventory/revocation, configurable mandatory MFA (off by default), offline password-corpus freshness validation and `npm run operations:password-corpus`. Actual corpus provisioning, key custody, image findings and hosted release gates remain unresolved; local validation does not authorize staging or production deployment.

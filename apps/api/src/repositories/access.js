@@ -1,4 +1,5 @@
 import { ApiError } from '../validation/contracts.js';
+import { enrollmentRequired, enrollmentError } from '../security/mfa-policy.js';
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
 export const unauthorized = () =>
   new ApiError(
@@ -33,12 +34,14 @@ export async function activeSession(db, hash) {
   }
   return s;
 }
-export async function withActor(db, auth, fn) {
+export async function withActor(db, auth, fn, { identityOnly = false } = {}) {
   return db.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id=${auth.userId}::uuid FOR UPDATE`;
       const session = await activeSession(tx, auth.hash);
       if (session.userId !== auth.userId) throw unauthorized();
+      if (!identityOnly && (await enrollmentRequired(tx, auth.userId)))
+        throw enrollmentError();
       await tx.authSession.update({
         where: { tokenHash: auth.hash },
         data: { lastSeenAt: new Date() },
@@ -48,6 +51,9 @@ export async function withActor(db, auth, fn) {
     { timeout: 10000 },
   );
 }
+// Only identity/enrollment/session-management services may use this restricted path.
+export const withIdentityActor = (db, auth, fn) =>
+  withActor(db, auth, fn, { identityOnly: true });
 export async function workspaceAccess(
   tx,
   userId,
@@ -85,5 +91,11 @@ export async function sessionUser(tx, user) {
       workspace: { status: 'active' },
     },
   });
-  return { ...publicUser(user), onboardingComplete: memberships > 0 };
+  return {
+    ...publicUser(user),
+    onboardingComplete: memberships > 0,
+    ...((await enrollmentRequired(tx, user.id))
+      ? { enrollmentRequired: true }
+      : {}),
+  };
 }
