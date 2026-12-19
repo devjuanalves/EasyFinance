@@ -21,13 +21,24 @@ export async function activeSession(db, hash) {
     s.user.status !== 'active'
   )
     throw unauthorized();
+  const factor = await db.mfaFactor.findUnique({ where: { userId: s.userId } });
+  if (factor?.active) {
+    const proof = await db.mfaSessionProof.findUnique({ where: { id: s.id } });
+    if (
+      !proof ||
+      proof.userId !== s.userId ||
+      proof.factorVersion !== factor.version
+    )
+      throw unauthorized();
+  }
   return s;
 }
 export async function withActor(db, auth, fn) {
   return db.$transaction(
     async (tx) => {
       await tx.$queryRaw`SELECT id FROM users WHERE id=${auth.userId}::uuid FOR UPDATE`;
-      await activeSession(tx, auth.hash);
+      const session = await activeSession(tx, auth.hash);
+      if (session.userId !== auth.userId) throw unauthorized();
       await tx.authSession.update({
         where: { tokenHash: auth.hash },
         data: { lastSeenAt: new Date() },

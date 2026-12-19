@@ -148,3 +148,7 @@ See [the acceptance report and release-blocker register](docs/BLOCK10J_FINAL_ACC
 ## Block 11A — release gates
 
 See [release readiness](docs/BLOCK11A_RELEASE_GATE_READINESS.md) for scoped Vite/migration-image fixes, 678 local passing cases/workflows, current advisory evidence and Railway staging planning. Synthetic staging, founder-only use and external beta remain blocked pending their explicit security/operational approvals. No deployment or hosted CI for this change is claimed.
+
+## Block 11A.2 — authenticator MFA
+
+[The MFA implementation report](docs/BLOCK11A2_MFA_IMPLEMENTATION.md) records TOTP enrollment, pending login challenges, recovery codes, server-side session assurance and the additive 43-table foundation. Existing financial screens and demo mode are preserved. Production MFA policy, key custody, recovery operations, reviewed password corpus and other release gates remain pending; local verification does not approve deployment.

@@ -35,7 +35,7 @@ try {
   } = await db.query(
     "SELECT (SELECT count(*) FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations')::int AS tables, (SELECT count(*) FROM users)::int AS users, (SELECT count(*) FROM workspaces)::int AS workspaces",
   );
-  if (counts.tables !== 39 || counts.users || counts.workspaces)
+  if (counts.tables !== 43 || counts.users || counts.workspaces)
     throw new Error('Provision only a freshly migrated empty CI database.');
   if (
     (
@@ -66,6 +66,12 @@ try {
     'GRANT INSERT ON import_batches, investment_accounts TO easyfinance_9a_app',
   );
   await db.query('GRANT DELETE ON invoice_items TO easyfinance_9a_app');
+  await db.query(
+    'GRANT SELECT, INSERT, UPDATE ON mfa_factors, mfa_challenges, mfa_recovery_codes TO easyfinance_9a_app',
+  );
+  await db.query(
+    'GRANT SELECT, INSERT ON mfa_session_proofs TO easyfinance_9a_app',
+  );
   await db.query(
     'GRANT SELECT, INSERT ON notification_outbox TO easyfinance_9a_app',
   );

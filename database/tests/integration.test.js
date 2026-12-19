@@ -122,11 +122,15 @@ test('seed reruns without duplicate records or credentials', async () => {
 test('migration preserves 34 domain tables and adds identity and outbox infrastructure, checks, indexes and deferred triggers', async () => {
   const tables =
     await db.$queryRaw`SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> '_prisma_migrations'`;
-  assert.equal(tables.length, 39);
+  assert.equal(tables.length, 43);
   for (const name of [
     'email_verification_tokens',
     'account_security_events',
     'identity_rate_buckets',
+    'mfa_factors',
+    'mfa_challenges',
+    'mfa_recovery_codes',
+    'mfa_session_proofs',
   ])
     assert.ok(tables.some((t) => t.tablename === name));
   const constraints =

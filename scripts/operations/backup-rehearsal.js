@@ -1,3 +1,7 @@
+import {
+  mfaCipher,
+  secret as mfaSecret,
+} from '../../apps/api/src/security/mfa.js';
 // Creates two NEW databases; never dumps, resets or restores the configured database.
 import 'dotenv/config';
 import pg from 'pg';
@@ -74,7 +78,7 @@ const snapshot = async (name) => {
         "SELECT count(*)::int AS n FROM users WHERE email NOT LIKE '%@example.test' OR password_hash IS NOT NULL",
       )
     ).rows[0].n;
-    if (invalid || counts.users !== 1 || tables.length !== 40)
+    if (invalid || counts.users !== 1 || tables.length !== 44)
       throw new Error('Fictional fixture or table verification failed.');
     const definitions = (
       await db.query(
@@ -113,6 +117,14 @@ try {
   });
   const source = new pg.Client({ connectionString: databaseUrl(sourceName) });
   await source.connect();
+  const mfaKeys = {
+    MFA_KEY_ID: 'rehearsal',
+    MFA_KEYS_JSON: JSON.stringify({
+      rehearsal: randomBytes(32).toString('hex'),
+    }),
+  };
+  const mfaValue = mfaSecret(),
+    mfaId = randomUUID();
   let message;
   const payload = {
     email: 'backup@example.test',
@@ -153,6 +165,10 @@ try {
         sealed.ciphertext,
         sealed.tag,
       ],
+    );
+    await source.query(
+      'INSERT INTO mfa_factors(id,user_id,version,active) VALUES($1,$2,1,$3)',
+      [mfaId, user.id, mfaCipher(mfaKeys).seal(mfaId, 'active', mfaValue)],
     );
     await source.query('COMMIT');
   } finally {
@@ -215,6 +231,13 @@ try {
       JSON.stringify(payload)
     )
       throw new Error('Restored encrypted payload mismatch');
+    const factor = (
+      await restored.query('SELECT active FROM mfa_factors WHERE id=$1', [
+        mfaId,
+      ])
+    ).rows[0];
+    if (mfaCipher(mfaKeys).open(mfaId, 'active', factor.active) !== mfaValue)
+      throw new Error('Restored MFA payload mismatch');
   } finally {
     await restored.end();
   }
@@ -276,7 +299,7 @@ try {
     { mode: 0o600 },
   );
   console.log(
-    'Encrypted fictional backup/restore and restricted Prisma connection passed: distinct fresh databases, 34 original plus 3 identity tables, 1 outbox and 1 provider budget, all row counts and constraint counts match. Evidence:',
+    'Encrypted fictional backup/restore and restricted Prisma connection passed: distinct fresh databases, 34 original plus 3 identity tables, 1 outbox, 1 provider budget and 4 MFA tables, all row counts and constraint counts match. Evidence:',
     directory,
   );
 } catch {

@@ -190,3 +190,7 @@ Review the scoped code/dependency changes and this register; authorize a commit/
 ## Block 11A.1 follow-up — 18 December 2026
 
 See [targeted hardening](BLOCK11A1_SECURITY_HARDENING.md). Register 11A-05 is partially remediated through 15-character creation policy, context screening and fail-closed production offline-corpus support; actual common/breached corpus coverage remains blocked. 11A-07 now has a tested 30-minute idle limit, five-session cap and replacement-login revocation; inventory/revoke-all and hosted policy review remain. 11A-06 MFA is explicitly deferred as a complete separate design. All A/B/C decisions remain blocked. Historical counts and image evidence above remain dated baseline results.
+
+## Block 11A.2 follow-up
+
+Register 11A-06 now has implemented TOTP enrollment, login challenge, recovery, factor replacement/removal and session assurance, with local validation tracked in [the MFA report](BLOCK11A2_MFA_IMPLEMENTATION.md). Mandatory production-account policy, key custody, independent review and hosted evidence remain pending. Gates A/B/C remain blocked; this does not accept residual image findings or password-corpus gaps.

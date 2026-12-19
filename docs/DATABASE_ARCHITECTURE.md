@@ -127,3 +127,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 10G — hosting preparation
 
 Prepared same-origin API/static hosting, strict hosted configuration and verified-TLS database contracts, a separately activated worker loop, and non-deploying container/HTTPS checks. No provider was purchased, no public deployment or email activated, and no developer database modified. See [infrastructure readiness](BLOCK10G_INFRASTRUCTURE_READINESS.md) for pricing assumptions, release/recovery runbooks, exact validation and remaining gates. Runtime and migration container validation passed locally; hosted CI and production infrastructure are not claimed. Local commit authorized after final staged review; push and deployment remain unauthorized.
+
+## Block 11A.2 — additive MFA persistence
+
+The forward-only MFA migration adds four user-owned tables (43 application tables total), a session ownership index and audit vocabulary. Original financial schema, seed and previous migrations are unchanged. See [MFA persistence and grants](BLOCK11A2_MFA_IMPLEMENTATION.md#database-and-api). Backup manifests explicitly distinguish 39/43-table baselines.

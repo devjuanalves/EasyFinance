@@ -1,7 +1,13 @@
+import { randomBytes } from 'node:crypto';
 // Isolate each viewport's API process and in-memory IP limiter. Do not weaken
 // production limits or erase shared PostgreSQL throttling state for tests.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+// Isolated browser fixture key only; never written to disk or printed.
+process.env.MFA_KEY_ID = 'browser-test';
+process.env.MFA_KEYS_JSON = JSON.stringify({
+  'browser-test': randomBytes(32).toString('hex'),
+});
 const args = process.argv.slice(2);
 const selectedProject = args.some(
   (arg) => arg === '--project' || arg.startsWith('--project='),

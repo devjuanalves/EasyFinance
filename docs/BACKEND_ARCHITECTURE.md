@@ -77,3 +77,7 @@ Backup and monitoring code lives under `scripts/operations`, outside the applica
 ## Block 11A — deployment boundaries
 
 The [release plan](BLOCK11A_RELEASE_GATE_READINESS.md) retains same-origin Express/React, private certificate-verified PostgreSQL 18 and separate disabled worker responsibility. Migration images now receive Debian updates and omit global npm/npx/yarn; Prisma runs through Node directly. Web and test tooling share patched Vite 8.3.7. No API, financial calculation, schema or identity behavior changed. Private networking does not waive TLS verification; APP_ENV does not restrict access. Hosted backup adapters and independent monitoring remain unimplemented release prerequisites. The authoritative ASVS inventory is 253, as corrected in Block 10J; the earlier 293 statement above is historical.
+
+## Block 11A.2 — MFA assurance
+
+The existing password-authentication transaction now issues a bounded pending challenge for enabled accounts. A successful TOTP or single-use recovery proof creates the existing opaque session plus an owner/factor-version-bound server proof. User-row locking serializes factor changes, replay state, recovery consumption and session issuance. Four additive MFA tables preserve all earlier migrations. See [the MFA report](BLOCK11A2_MFA_IMPLEMENTATION.md) for encryption, lifecycle, restricted grants, backup compatibility and release gaps. Earlier statements that MFA is absent are historical; mandatory rollout and operational approval remain pending.

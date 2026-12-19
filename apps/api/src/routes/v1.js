@@ -1,3 +1,4 @@
+import { mfaControllers } from '../controllers/mfa.js';
 import { identityControllers } from '../controllers/identity.js';
 import { identityRate } from '../security/identity-rate.js';
 import { dashboardControllers } from '../controllers/dashboard.js';
@@ -48,7 +49,15 @@ export function v1Router(db, config, transport) {
   r.post('/auth/recovery', authRate, emailRate, sharedRate, identity.recovery);
   r.post('/auth/reset', authRate, sharedRate, identity.reset);
   r.post('/auth/verify', authRate, sharedRate, identity.verify);
+  const mfa = mfaControllers(db, config);
+  r.post('/auth/mfa/complete', authRate, sharedRate, mfa.complete);
   r.use(authenticate(db));
+  r.get('/auth/mfa', mfa.status);
+  r.post('/auth/mfa/enroll', authRate, sharedRate, mfa.begin);
+  r.post('/auth/mfa/cancel', authRate, sharedRate, mfa.cancel);
+  r.post('/auth/mfa/activate', authRate, sharedRate, mfa.activate);
+  r.post('/auth/mfa/recovery-codes', authRate, sharedRate, mfa.recovery);
+  r.post('/auth/mfa/disable', authRate, sharedRate, mfa.disable);
   r.get('/auth/session', c.session);
   r.post('/auth/logout', c.logout);
   r.post('/auth/password', authRate, sharedRate, c.password);

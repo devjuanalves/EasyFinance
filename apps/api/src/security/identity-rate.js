@@ -38,7 +38,7 @@ export function identityRate(db, config) {
     );
     const subject =
       req.auth?.userId ||
-      String(req.body?.email || req.body?.token || '')
+      String(req.body?.email || req.body?.token || req.body?.challenge || '')
         .trim()
         .toLowerCase()
         .slice(0, 256);

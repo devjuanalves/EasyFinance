@@ -45,6 +45,10 @@ export function controllers(db, config) {
         },
         cookieToken(req) ? tokenHash(cookieToken(req)) : null,
       );
+      if (result.mfaRequired) {
+        clearSessionCookie(res, secure);
+        return result;
+      }
       sessionCookie(res, result.token, secure, req.body.rememberMe);
       return result.user;
     }),

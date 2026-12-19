@@ -1,0 +1,44 @@
+// Additive MFA state. Ownership FKs and cross-table session binding are in SQL.
+model MfaFactor {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+  version Int @default(0)
+  active Json?
+  pending Json?
+  pendingUntil DateTime? @map("pending_until") @db.Timestamptz(6)
+  pendingSession String? @map("pending_session")
+  lastStep BigInt @default(-1) @map("last_step")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  @@map("mfa_factors")
+}
+model MfaChallenge {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  tokenHash String @unique @map("token_hash")
+  credentialVersion String @map("credential_version")
+  factorVersion Int @map("factor_version")
+  previousHash String? @map("previous_hash")
+  rememberMe Boolean @default(false) @map("remember_me")
+  attempts Int @default(0)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(6)
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  @@index([userId, expiresAt])
+  @@map("mfa_challenges")
+}
+model MfaRecoveryCode {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  codeHash String @unique @map("code_hash")
+  usedAt DateTime? @map("used_at") @db.Timestamptz(6)
+  @@index([userId])
+  @@map("mfa_recovery_codes")
+}
+model MfaSessionProof {
+  id String @id @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  factorVersion Int @map("factor_version")
+  verifiedAt DateTime @default(now()) @map("verified_at") @db.Timestamptz(6)
+  @@index([userId])
+  @@map("mfa_session_proofs")
+}

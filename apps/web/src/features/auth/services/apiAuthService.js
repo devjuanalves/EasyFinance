@@ -25,10 +25,22 @@ export function createApiAuthService() {
       }
     },
     async signIn({ email, password, rememberMe }) {
+      const result = await api('/auth/login', {
+        method: 'POST',
+        body: { email, password, rememberMe },
+      });
+      if (result.mfaRequired) {
+        emit(null);
+        return result;
+      }
+      emit(result);
+      return user;
+    },
+    async completeMfa(challenge, code) {
       emit(
-        await api('/auth/login', {
+        await api('/auth/mfa/complete', {
           method: 'POST',
-          body: { email, password, rememberMe },
+          body: { challenge, code },
         }),
       );
       return user;

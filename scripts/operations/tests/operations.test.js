@@ -43,7 +43,7 @@ test('encrypted artifact round-trip, manifest, permissions and no plaintext', as
   const { root, store } = await setup(),
     m = await save(store);
   let plain = Buffer.alloc(0);
-  assert.equal(m.tables, 39);
+  assert.equal(m.tables, 43);
   assert.equal(m.pgMajor, 18);
   assert.equal((await stat(join(root, m.id, 'dump.enc'))).mode & 0o777, 0o600);
   assert.equal(
@@ -521,4 +521,11 @@ test('rehearsal initialization rejects symlink and writable shared parents', asy
     () => createRehearsalDirectory(target, '0123456789ab'),
     /Unsafe/,
   );
+});
+
+test('backup manifests retain explicit pre-MFA compatibility and reject unknown baselines', async () => {
+  const { store } = await setup();
+  const legacy = await save(store, { tables: 39 });
+  assert.equal((await store.verify(legacy.id, key)).tables, 39);
+  await assert.rejects(save(store, { tables: 42 }));
 });

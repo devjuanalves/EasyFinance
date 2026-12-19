@@ -1,3 +1,4 @@
+import MfaSettings from '../components/MfaSettings.jsx';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -43,11 +44,13 @@ export default function IdentityPage({ mode }) {
   }, []);
   const client = useQueryClient();
   const status = useQuery({
+    refetchOnWindowFocus: false,
     queryKey: ['identity-status'],
     queryFn: () => api('/auth/identity'),
     enabled: API_MODE && mode === 'account',
   });
   const events = useQuery({
+    refetchOnWindowFocus: false,
     queryKey: ['identity-events'],
     queryFn: () => api('/auth/events'),
     enabled: API_MODE && mode === 'account',
@@ -227,6 +230,7 @@ export default function IdentityPage({ mode }) {
                   </p>
                 </>
               )}
+              <MfaSettings />
               <h2>Recent security activity</h2>
               {events.data && (
                 <ul>

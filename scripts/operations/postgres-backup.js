@@ -104,7 +104,7 @@ export async function dumpEncrypted({
       r.name !== url.pathname.slice(1) ||
       r.version < 180000 ||
       r.version >= 190000 ||
-      r.tables !== 39 ||
+      ![39, 43].includes(r.tables) ||
       !r.locked
     )
       throw new Error('Backup source verification failed');
@@ -198,7 +198,7 @@ export async function restoreFresh({
           "SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='public' AND tablename<>'_prisma_migrations'",
         )
       ).rows[0].n;
-      if (n !== 39) throw new Error('Incomplete restore');
+      if (n !== manifest.tables) throw new Error('Incomplete restore');
     } finally {
       await db.end();
     }

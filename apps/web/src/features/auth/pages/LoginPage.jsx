@@ -21,6 +21,8 @@ export default function LoginPage() {
     password: '',
     rememberMe: false,
   });
+  const [challenge, setChallenge] = useState('');
+  const [code, setCode] = useState('');
   const [errors, setErrors] = useState({});
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -44,7 +46,12 @@ export default function LoginPage() {
     }
     setLoading(true);
     try {
-      await authService.signIn(values);
+      const result = await authService.signIn(values);
+      if (result?.mfaRequired) {
+        setChallenge(result.challenge);
+        setValues({ ...values, password: '' });
+        return;
+      }
       navigate('/', { replace: true });
     } catch (cause) {
       setError(cause.message);
@@ -74,52 +81,102 @@ export default function LoginPage() {
           are unchanged.
         </p>
       )}
-      <form noValidate onSubmit={submit} aria-label="Sign in">
-        <fieldset disabled={loading || !AUTH_ENABLED}>
+      {challenge ? (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (loading) return;
+            setLoading(true);
+            setError('');
+            try {
+              await authService.completeMfa(challenge, code);
+              setChallenge('');
+              setCode('');
+              navigate('/', { replace: true });
+            } catch (cause) {
+              setError(cause.message);
+              setCode('');
+            } finally {
+              setLoading(false);
+            }
+          }}
+        >
+          <p>
+            Enter your authenticator code or one unused recovery code. This
+            challenge expires after five minutes.
+          </p>
           <InputField
-            label="Email address"
-            name="email"
-            type="email"
-            autoComplete="username"
-            placeholder="name@example.com"
-            value={values.email}
-            onChange={update}
-            error={errors.email}
+            label="Authenticator or recovery code"
+            autoComplete="one-time-code"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
             required
           />
-          <PasswordField
-            name="password"
-            autoComplete="current-password"
-            placeholder="Enter your password"
-            value={values.password}
-            onChange={update}
-            error={errors.password}
-            required
-          />
-          <div className="form-options">
-            <label className="checkbox-label">
-              <input
-                type="checkbox"
-                name="rememberMe"
-                checked={values.rememberMe}
-                onChange={update}
-                aria-describedby="remember-note"
-              />
-              Remember me
-            </label>
-            <Link to="/forgot-password">Forgot password?</Link>
-          </div>
-          <span id="remember-note" className="sr-only">
-            {API_MODE
-              ? 'Keep this session for up to seven days; otherwise it expires after twelve hours.'
-              : 'Demo preference only. Refreshing ends this session.'}
-          </span>
           <FormError>{error}</FormError>
-          <PrimaryButton type="submit" loading={loading}>
-            Sign in
+          <PrimaryButton loading={loading} type="submit">
+            Verify sign-in
           </PrimaryButton>
-        </fieldset>
-      </form>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={loading}
+            onClick={() => {
+              setChallenge('');
+              setCode('');
+              setError('');
+            }}
+          >
+            Start sign-in again
+          </button>
+        </form>
+      ) : (
+        <form noValidate onSubmit={submit} aria-label="Sign in">
+          <fieldset disabled={loading || !AUTH_ENABLED}>
+            <InputField
+              label="Email address"
+              name="email"
+              type="email"
+              autoComplete="username"
+              placeholder="name@example.com"
+              value={values.email}
+              onChange={update}
+              error={errors.email}
+              required
+            />
+            <PasswordField
+              name="password"
+              autoComplete="current-password"
+              placeholder="Enter your password"
+              value={values.password}
+              onChange={update}
+              error={errors.password}
+              required
+            />
+            <div className="form-options">
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  name="rememberMe"
+                  checked={values.rememberMe}
+                  onChange={update}
+                  aria-describedby="remember-note"
+                />
+                Remember me
+              </label>
+              <Link to="/forgot-password">Forgot password?</Link>
+            </div>
+            <span id="remember-note" className="sr-only">
+              {API_MODE
+                ? 'Keep this session for up to seven days; otherwise it expires after twelve hours.'
+                : 'Demo preference only. Refreshing ends this session.'}
+            </span>
+            <FormError>{error}</FormError>
+            <PrimaryButton type="submit" loading={loading}>
+              Sign in
+            </PrimaryButton>
+          </fieldset>
+        </form>
+      )}
       <div className="social-separator">OR CONTINUE WITH</div>
       <div className="social-buttons">
         <button disabled aria-describedby="social-note">

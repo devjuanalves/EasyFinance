@@ -109,3 +109,7 @@ Block 10E adds one encrypted PostgreSQL outbox (38 application tables), atomic i
 ## Block 10F — provider-independent Resend integration
 
 The encrypted outbox now supports a disabled-by-default Resend adapter, immutable message snapshots, shared conservative quota reservations and signed raw-body delivery events. One additive provider-budget table brings the total to 39 application tables; historical migrations and the developer database are preserved. No real emails or provider configuration were enabled. See [Block 10F integration](BLOCK10F_RESEND_INTEGRATION.md) for activation prerequisites, API/webhook contracts, limits, migration/grants, exact local checks and remaining production blockers.
+
+## Block 11A.2 — MFA contracts
+
+The additive `/auth/mfa` status and `/auth/mfa/{enroll,activate,cancel,recovery-codes,disable,complete}` operations are documented with inputs, auth/CSRF boundaries and errors in [MFA contracts](BLOCK11A2_MFA_IMPLEMENTATION.md#database-and-api). `/auth/login` may return `{mfaRequired:true,challenge}` instead of a user; clients must not treat it as a session.

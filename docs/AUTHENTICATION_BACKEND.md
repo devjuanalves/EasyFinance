@@ -53,3 +53,7 @@ The encrypted outbox now supports a disabled-by-default Resend adapter, immutabl
 ## Block 11A.1 policy update
 
 New credentials require 15–128 Unicode code points and contextual screening. Production password creation fails closed without a verified operator-mounted offline corpus; existing credentials retain login compatibility. Sessions expire after 30 minutes of inactivity without extending absolute expiry, retain at most five parallel sessions, and replacement login revokes the supplied same-user session. See [configuration, tests and remaining gaps](BLOCK11A1_SECURITY_HARDENING.md). No complete MFA or session-inventory UI is claimed.
+
+## Block 11A.2 — MFA
+
+Login now returns a pending challenge for enabled accounts; no authenticated session exists until factor/recovery proof. Management uses fresh password proof, encryption keys and atomic user locking. See [MFA implementation and rollout](BLOCK11A2_MFA_IMPLEMENTATION.md). Existing password reset preserves MFA. The mandatory-production MFA policy remains pending.

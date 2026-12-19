@@ -26,6 +26,7 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   if (!response.ok) {
     if (
       response.status === 401 &&
+      !path.startsWith('/auth/mfa') &&
       !['/auth/login', '/auth/password', '/auth/email-change'].includes(path)
     )
       onUnauthorized();

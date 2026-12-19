@@ -145,3 +145,7 @@ All 21 existing application screens and their API/demo boundaries remain unchang
 ## Block 11A — release decision
 
 Functional integration remains preserved; [678 current local cases/workflows](BLOCK11A_RELEASE_GATE_READINESS.md) pass after a scoped Vite security update and migration-image hardening. This is not hosted readiness: gates A/B/C are blocked by security and operational evidence requirements. The release plan records current Railway assumptions, no-email staging, private access and certificate-verified database requirements. No frontend persistence contract or screen changed.
+
+## Block 11A.2 — MFA integration
+
+Login and Account security now support real API-mode TOTP challenges, enrollment/replacement, recovery-code regeneration and factor removal. Challenges and one-time secrets remain in component memory, with no browser persistence. Factor changes invalidate sessions; password reset preserves enabled MFA. Desktop/mobile lifecycle evidence and exact validation results are in [the MFA report](BLOCK11A2_MFA_IMPLEMENTATION.md). Demo authentication remains explicit. Gates A/B/C remain blocked pending production policy, reviewed password corpus, key/recovery operations, image findings, independent assessment and hosted infrastructure validation.

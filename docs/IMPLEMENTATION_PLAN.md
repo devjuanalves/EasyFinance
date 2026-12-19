@@ -94,3 +94,7 @@ See [the acceptance report and release-blocker register](BLOCK10J_FINAL_ACCEPTAN
 ## Block 11A — release planning complete, deployment not approved
 
 The [release gate report](BLOCK11A_RELEASE_GATE_READINESS.md) separates synthetic staging (A), founder real data (B) and external beta (C). All remain blocked. Next authorized decisions: code review/hosted CI; residual-image disposition; complete password/session/MFA design; approve identity-aware private access, secret custody, independent encrypted recovery and monitoring. Only separately authorized provisioning can produce the missing hosted evidence. Block 11B is not started.
+
+## Block 11A.2 — scoped MFA
+
+Implement the complete optional TOTP lifecycle using additive user-owned persistence, fresh reauthentication, replay protection and recovery codes. Validation and release-policy limitations are tracked in [MFA implementation](BLOCK11A2_MFA_IMPLEMENTATION.md). No automatic enrollment, production release or subsequent block is authorized.

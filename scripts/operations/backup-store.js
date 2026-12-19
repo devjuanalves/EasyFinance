@@ -89,7 +89,7 @@ export async function backupStore(root) {
     if (
       m.version !== 1 ||
       m.id !== id ||
-      m.tables !== 39 ||
+      ![39, 43].includes(m.tables) ||
       m.pgMajor !== 18 ||
       !Number.isSafeInteger(m.bytes) ||
       m.bytes < 1 ||
@@ -144,7 +144,7 @@ export async function backupStore(root) {
       key,
       schemaHash,
       pgMajor = 18,
-      tables = 39,
+      tables = 43,
       signal,
       now = new Date(),
     }) {
@@ -153,7 +153,7 @@ export async function backupStore(root) {
         if (
           !/^[a-f0-9]{64}$/.test(schemaHash) ||
           pgMajor !== 18 ||
-          tables !== 39
+          ![39, 43].includes(tables)
         )
           throw new Error('Unsupported database baseline');
         const id = randomUUID(),

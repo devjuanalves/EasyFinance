@@ -1,3 +1,4 @@
+import { issueSession } from '../repositories/sessions.js';
 import { newPassword } from '../security/password-policy.js';
 import { securityEvent } from '../repositories/security-events.js';
 import { randomBytes } from 'node:crypto';
@@ -46,48 +47,27 @@ export function authentication(db) {
           current.status !== 'active'
         )
           throw unauthorized();
-        if (previousHash) {
-          const revoked = await tx.authSession.updateMany({
-            where: {
+        const factor = await tx.mfaFactor.findUnique({
+          where: { userId: user.id },
+        });
+        if (factor?.active) {
+          const challenge = randomBytes(32).toString('hex');
+          await tx.mfaChallenge.create({
+            data: {
               userId: user.id,
-              tokenHash: previousHash,
-              revokedAt: null,
+              tokenHash: tokenHash('mfa:' + challenge),
+              credentialVersion: tokenHash(
+                current.passwordHash + ':' + current.email,
+              ),
+              factorVersion: factor.version,
+              previousHash,
+              rememberMe: Boolean(input.rememberMe),
+              expiresAt: new Date(Date.now() + 300000),
             },
-            data: { revokedAt: new Date() },
           });
-          if (revoked.count)
-            await securityEvent(tx, 'session_revoked', user.id);
+          return { mfaRequired: true, challenge };
         }
-        // Serialize concurrent logins with the user lock; keep at most five sessions.
-        const existing = await tx.authSession.findMany({
-          where: {
-            userId: user.id,
-            revokedAt: null,
-            expiresAt: { gt: new Date() },
-          },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          select: { id: true },
-        });
-        if (existing.length >= 5) {
-          await tx.authSession.updateMany({
-            where: { id: { in: existing.slice(4).map((s) => s.id) } },
-            data: { revokedAt: new Date() },
-          });
-          await securityEvent(tx, 'session_revoked', user.id);
-        }
-        const token = randomBytes(32).toString('hex');
-        await tx.authSession.create({
-          data: {
-            userId: user.id,
-            tokenHash: tokenHash(token),
-            lastSeenAt: new Date(),
-            expiresAt: new Date(
-              Date.now() + (input.rememberMe ? 7 * 86400000 : 12 * 3600000),
-            ),
-          },
-        });
-        await securityEvent(tx, 'login_succeeded', user.id);
-        return { token, user: await sessionUser(tx, current) };
+        return issueSession(tx, current, input.rememberMe, previousHash);
       });
     },
     session: (auth) =>
