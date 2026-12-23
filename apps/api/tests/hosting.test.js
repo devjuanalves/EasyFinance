@@ -93,6 +93,16 @@ it('requires exact approved production database identity and verified TLS', () =
     statement_timeout: 10000,
     idle_in_transaction_session_timeout: 15000,
   });
+  expect(
+    connectionOptions({ ...base, DATABASE_CA_PEM: 'operator CA' }).ssl,
+  ).toEqual({ rejectUnauthorized: true, ca: 'operator CA' });
+  expect(() =>
+    connectionOptions({
+      ...base,
+      DATABASE_CA_PEM: 'CA',
+      DATABASE_CA_FILE: '/unused',
+    }),
+  ).toThrow();
   for (const patch of [
     { DATABASE_RUNTIME_APPROVED: '' },
     { DATABASE_EXPECTED_HOST: 'other.test' },

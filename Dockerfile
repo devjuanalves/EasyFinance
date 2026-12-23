@@ -44,6 +44,7 @@ COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/packages/shared ./packages/shared
 COPY --from=build /app/database/generated ./database/generated
 COPY database/scripts/safety.js ./database/scripts/safety.js
+COPY scripts/beta/release-check.js scripts/beta/release-gate.js ./scripts/beta/
 USER node
 EXPOSE 3001
 STOPSIGNAL SIGTERM

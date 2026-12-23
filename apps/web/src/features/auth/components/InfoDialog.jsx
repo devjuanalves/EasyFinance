@@ -1,8 +1,17 @@
-import { API_MODE } from '../../../services/persistentApi.js';
-import { useEffect, useRef } from 'react';
+import { API_MODE, api } from '../../../services/persistentApi.js';
+import { useEffect, useRef, useState } from 'react';
 import { DEMO_CREDENTIALS } from '../services/authService.js';
 export default function InfoDialog({ topic, onClose }) {
   const ref = useRef(null);
+  const [contacts, setContacts] = useState(null);
+  useEffect(() => {
+    if (!API_MODE) return;
+    const controller = new AbortController();
+    api('/auth/beta-policy', { signal: controller.signal })
+      .then(setContacts)
+      .catch(() => {});
+    return () => controller.abort();
+  }, []);
   useEffect(() => {
     if (topic) ref.current.showModal();
     else ref.current.close();
@@ -15,13 +24,32 @@ export default function InfoDialog({ topic, onClose }) {
       onClose={onClose}
       aria-labelledby="dialog-title"
     >
-      <h2 id="dialog-title">{topic === 'Support' ? 'Demo support' : topic}</h2>
-      {topic === 'Support' && API_MODE ? (
-        <p>
-          Use your registered local development account. Demo credentials cannot
-          access persistent records. Email recovery and social sign-in are not
-          available.
-        </p>
+      <h2 id="dialog-title">
+        {topic === 'Support' && !API_MODE ? 'Demo support' : topic}
+      </h2>
+      {API_MODE ? (
+        <>
+          <p>
+            EasyFinance Private Beta is for invited synthetic-data testing only.
+            Accounts and entered records persist on the hosted service. Do not
+            enter real financial data, bank credentials or sensitive documents.
+          </p>
+          <p>
+            Final beta terms and privacy information are pending. Keep your MFA
+            recovery codes safe. External invitations are not active while
+            contact and security prerequisites await approval.
+          </p>
+          <p>
+            Support:{' '}
+            {contacts?.supportEmail ||
+              'Dedicated contact pending verification.'}
+          </p>
+          <p>
+            Privacy:{' '}
+            {contacts?.privacyEmail ||
+              'Dedicated contact pending verification.'}
+          </p>
+        </>
       ) : topic === 'Support' ? (
         <>
           <p>

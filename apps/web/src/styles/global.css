@@ -1041,3 +1041,13 @@ p {
     animation: none !important;
   }
 }
+
+.beta-notice {
+  padding: 0.75rem 1rem;
+  background: #fff7ed;
+  color: #7c2d12;
+  border-bottom: 1px solid #fed7aa;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

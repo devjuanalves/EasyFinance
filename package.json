@@ -54,6 +54,7 @@
     "operations:password-corpus": "node scripts/operations/password-corpus.js"
   },
   "devDependencies": {
+    "@aws-sdk/client-s3": "3.1195.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.64.1",
     "@testing-library/jest-dom": "7.0.1",
@@ -74,6 +75,12 @@
     "vite": "8.3.7",
     "@prisma/config": {
       "effect": "3.22.1"
+    },
+    "prisma": {
+      "mysql2": "3.25.0"
+    },
+    "jsdom": {
+      "parse5": "8.1.1"
     }
   }
 }

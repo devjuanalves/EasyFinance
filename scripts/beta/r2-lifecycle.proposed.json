@@ -1,0 +1,10 @@
+{
+  "Rules": [
+    {
+      "ID": "beta-daily-35-days",
+      "Status": "Disabled",
+      "Filter": { "Prefix": "beta/" },
+      "Expiration": { "Days": 35 }
+    }
+  ]
+}

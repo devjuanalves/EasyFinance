@@ -7,7 +7,9 @@ permissions:
   contents: read
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Railway Wait for CI may ignore cancellation when another workflow succeeds.
+  # Never automatically cancel the release branch's required validation.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/feat/beta-11b' }}
 # No repository/production secrets, pull_request_target, or self-hosted runners.
 env:
   CI: 'true'

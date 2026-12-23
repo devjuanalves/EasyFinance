@@ -36,8 +36,11 @@ export function connectionOptions(source = process.env) {
     )
       throw new Error('Runtime database target/TLS configuration rejected');
     connectionString = url.toString();
+    if (source.DATABASE_CA_FILE && source.DATABASE_CA_PEM)
+      throw new Error('Configure one database CA source only');
     ssl = {
       rejectUnauthorized: true,
+      ...(source.DATABASE_CA_PEM ? { ca: source.DATABASE_CA_PEM } : {}),
       ...(source.DATABASE_CA_FILE
         ? { ca: readFileSync(source.DATABASE_CA_FILE, 'utf8') }
         : {}),

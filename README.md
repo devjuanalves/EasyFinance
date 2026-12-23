@@ -156,3 +156,7 @@ See [release readiness](docs/BLOCK11A_RELEASE_GATE_READINESS.md) for scoped Vite
 ## Block 11A.3 — final security readiness
 
 [The readiness report](docs/BLOCK11A3_FINAL_SECURITY_READINESS.md) documents own-session inventory/revocation, configurable mandatory MFA (off by default), offline password-corpus freshness validation and `npm run operations:password-corpus`. Actual corpus provisioning, key custody, image findings and hosted release gates remain unresolved; local validation does not authorize staging or production deployment.
+
+### Railway closed beta
+
+[Block 11B deployment evidence](docs/BLOCK11B_CLOSED_BETA.md) records the separate hosted beta, private PostgreSQL and explicit invitation blockers. Registration remains closed; support/privacy contacts and the [password corpus candidate](docs/BLOCK11B_PASSWORD_CORPUS_REVIEW.md) are not approved. No real financial data or email delivery is authorized.

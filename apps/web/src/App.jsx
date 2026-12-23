@@ -104,230 +104,247 @@ export default function App() {
     window.scrollTo(0, 0);
   }, [pathname]);
   return (
-    <Suspense
-      fallback={
-        <main className="foundation-page" role="status">
-          Loading EasyFinance…
-        </main>
-      }
-    >
-      <Routes>
-        <Route
-          path="/reset-password"
-          element={<IdentityPage key={'reset' + hash} mode="reset" />}
-        />
-        <Route
-          path="/verify-email"
-          element={<IdentityPage key={'verify' + hash} mode="verify" />}
-        />
-        <Route
-          path="/account-security"
-          element={
-            <SessionRoute access="identity">
-              <IdentityPage mode="account" />
-            </SessionRoute>
-          }
-        />
-        <Route
-          path="/login"
-          element={
-            <SessionRoute access="guest">
-              <LoginPage />
-            </SessionRoute>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <SessionRoute access="guest">
-              <SignUpPage />
-            </SessionRoute>
-          }
-        />
-        <Route
-          path="/forgot-password"
-          element={
-            <SessionRoute access="guest">
-              <ForgotPasswordPage />
-            </SessionRoute>
-          }
-        />
-        <Route
-          path="/onboarding"
-          element={
-            <SessionRoute access="onboarding">
-              <OnboardingPage />
-            </SessionRoute>
-          }
-        />
-        <Route
-          element={
-            <SessionRoute>
-              <WorkspaceProvider>
-                <AppShell />
-              </WorkspaceProvider>
-            </SessionRoute>
-          }
-        >
+    <>
+      {API_MODE && (
+        <aside className="beta-notice" aria-label="Synthetic-data beta notice">
+          EasyFinance Private Beta — synthetic financial data only. Do not
+          upload real financial details, bank credentials, account statements or
+          sensitive documents. Keep your MFA recovery codes safe.
+        </aside>
+      )}
+      <Suspense
+        fallback={
+          <main className="foundation-page" role="status">
+            Loading EasyFinance…
+          </main>
+        }
+      >
+        <Routes>
           <Route
-            path="/"
-            element={API_MODE ? <PersistentDashboard home /> : <HomePage />}
+            path="/reset-password"
+            element={<IdentityPage key={'reset' + hash} mode="reset" />}
           />
           <Route
-            path="/dashboard"
-            element={API_MODE ? <PersistentDashboard /> : <DashboardPage />}
+            path="/verify-email"
+            element={<IdentityPage key={'verify' + hash} mode="verify" />}
           />
           <Route
-            path="/settings"
-            element={API_MODE ? <PersistentSettings /> : <ProfileSettings />}
-          />
-          <Route
-            path="/settings/sharing"
+            path="/account-security"
             element={
-              API_MODE ? (
-                <PersistentSettings screen="sharing" />
-              ) : (
-                <SharingSettings />
-              )
+              <SessionRoute access="identity">
+                <IdentityPage mode="account" />
+              </SessionRoute>
             }
           />
           <Route
-            path="/settings/automations"
+            path="/login"
             element={
-              API_MODE ? (
-                <PersistentSettings screen="automations" />
-              ) : (
-                <AutomationSettings />
-              )
+              <SessionRoute access="guest">
+                <LoginPage />
+              </SessionRoute>
             }
           />
           <Route
-            path="/expenses"
+            path="/signup"
             element={
-              API_MODE ? <PersistentExpenses overview /> : <ExpenseOverview />
+              <SessionRoute access="guest">
+                <SignUpPage />
+              </SessionRoute>
             }
           />
           <Route
-            path="/expenses/import"
-            element={API_MODE ? <PersistentImport /> : <StatementImport />}
-          />
-          <Route
-            path="/expenses/transactions"
+            path="/forgot-password"
             element={
-              API_MODE ? (
-                <PersistentExpenses key={search} />
-              ) : (
-                <TransactionsPage />
-              )
+              <SessionRoute access="guest">
+                <ForgotPasswordPage />
+              </SessionRoute>
             }
           />
           <Route
-            path="/expenses/categories"
-            element={API_MODE ? <PersistentCategories /> : <CategoriesPage />}
-          />
-          <Route
-            path="/investments"
+            path="/onboarding"
             element={
-              API_MODE ? (
-                <PersistentInvestments screen="overview" />
-              ) : (
-                <InvestmentDashboard />
-              )
+              <SessionRoute access="onboarding">
+                <OnboardingPage />
+              </SessionRoute>
             }
           />
           <Route
-            path="/investments/new"
             element={
-              API_MODE ? (
-                <PersistentInvestments screen="new" />
-              ) : (
-                <InvestmentEditor />
-              )
+              <SessionRoute>
+                <WorkspaceProvider>
+                  <AppShell />
+                </WorkspaceProvider>
+              </SessionRoute>
+            }
+          >
+            <Route
+              path="/"
+              element={API_MODE ? <PersistentDashboard home /> : <HomePage />}
+            />
+            <Route
+              path="/dashboard"
+              element={API_MODE ? <PersistentDashboard /> : <DashboardPage />}
+            />
+            <Route
+              path="/settings"
+              element={API_MODE ? <PersistentSettings /> : <ProfileSettings />}
+            />
+            <Route
+              path="/settings/sharing"
+              element={
+                API_MODE ? (
+                  <PersistentSettings screen="sharing" />
+                ) : (
+                  <SharingSettings />
+                )
+              }
+            />
+            <Route
+              path="/settings/automations"
+              element={
+                API_MODE ? (
+                  <PersistentSettings screen="automations" />
+                ) : (
+                  <AutomationSettings />
+                )
+              }
+            />
+            <Route
+              path="/expenses"
+              element={
+                API_MODE ? <PersistentExpenses overview /> : <ExpenseOverview />
+              }
+            />
+            <Route
+              path="/expenses/import"
+              element={API_MODE ? <PersistentImport /> : <StatementImport />}
+            />
+            <Route
+              path="/expenses/transactions"
+              element={
+                API_MODE ? (
+                  <PersistentExpenses key={search} />
+                ) : (
+                  <TransactionsPage />
+                )
+              }
+            />
+            <Route
+              path="/expenses/categories"
+              element={API_MODE ? <PersistentCategories /> : <CategoriesPage />}
+            />
+            <Route
+              path="/investments"
+              element={
+                API_MODE ? (
+                  <PersistentInvestments screen="overview" />
+                ) : (
+                  <InvestmentDashboard />
+                )
+              }
+            />
+            <Route
+              path="/investments/new"
+              element={
+                API_MODE ? (
+                  <PersistentInvestments screen="new" />
+                ) : (
+                  <InvestmentEditor />
+                )
+              }
+            />
+            <Route
+              path="/investments/:id"
+              element={
+                API_MODE ? (
+                  <PersistentInvestments screen="detail" />
+                ) : (
+                  <InvestmentDetails />
+                )
+              }
+            />
+            <Route
+              path="/investments/:id/edit"
+              element={
+                API_MODE ? (
+                  <PersistentInvestments screen="edit" />
+                ) : (
+                  <InvestmentEditor />
+                )
+              }
+            />
+            <Route
+              path="/income"
+              element={
+                API_MODE ? (
+                  <PersistentIncome screen="overview" />
+                ) : (
+                  <IncomeOverview />
+                )
+              }
+            />
+            <Route
+              path="/income/invoices"
+              element={
+                API_MODE ? <PersistentIncome screen="list" /> : <InvoiceList />
+              }
+            />
+            <Route
+              path="/income/invoices/new"
+              element={
+                API_MODE ? <PersistentIncome screen="new" /> : <InvoiceEditor />
+              }
+            />
+            <Route
+              path="/income/invoices/:id"
+              element={
+                API_MODE ? (
+                  <PersistentIncome screen="detail" />
+                ) : (
+                  <InvoiceDetails />
+                )
+              }
+            />
+            <Route
+              path="/income/invoices/:id/edit"
+              element={
+                API_MODE ? (
+                  <PersistentIncome screen="edit" />
+                ) : (
+                  <InvoiceEditor />
+                )
+              }
+            />
+            <Route
+              path="/income/clients"
+              element={
+                API_MODE ? (
+                  <PersistentIncome screen="clients" />
+                ) : (
+                  <ClientsPage />
+                )
+              }
+            />
+          </Route>
+          <Route
+            path="/development"
+            element={
+              <SessionRoute>
+                <FoundationPage />
+              </SessionRoute>
             }
           />
           <Route
-            path="/investments/:id"
+            path="*"
             element={
-              API_MODE ? (
-                <PersistentInvestments screen="detail" />
-              ) : (
-                <InvestmentDetails />
-              )
+              <main className="foundation-page">
+                <h1>Page not found</h1>
+                <Link to="/">Return to EasyFinance</Link>
+              </main>
             }
           />
-          <Route
-            path="/investments/:id/edit"
-            element={
-              API_MODE ? (
-                <PersistentInvestments screen="edit" />
-              ) : (
-                <InvestmentEditor />
-              )
-            }
-          />
-          <Route
-            path="/income"
-            element={
-              API_MODE ? (
-                <PersistentIncome screen="overview" />
-              ) : (
-                <IncomeOverview />
-              )
-            }
-          />
-          <Route
-            path="/income/invoices"
-            element={
-              API_MODE ? <PersistentIncome screen="list" /> : <InvoiceList />
-            }
-          />
-          <Route
-            path="/income/invoices/new"
-            element={
-              API_MODE ? <PersistentIncome screen="new" /> : <InvoiceEditor />
-            }
-          />
-          <Route
-            path="/income/invoices/:id"
-            element={
-              API_MODE ? (
-                <PersistentIncome screen="detail" />
-              ) : (
-                <InvoiceDetails />
-              )
-            }
-          />
-          <Route
-            path="/income/invoices/:id/edit"
-            element={
-              API_MODE ? <PersistentIncome screen="edit" /> : <InvoiceEditor />
-            }
-          />
-          <Route
-            path="/income/clients"
-            element={
-              API_MODE ? <PersistentIncome screen="clients" /> : <ClientsPage />
-            }
-          />
-        </Route>
-        <Route
-          path="/development"
-          element={
-            <SessionRoute>
-              <FoundationPage />
-            </SessionRoute>
-          }
-        />
-        <Route
-          path="*"
-          element={
-            <main className="foundation-page">
-              <h1>Page not found</h1>
-              <Link to="/">Return to EasyFinance</Link>
-            </main>
-          }
-        />
-      </Routes>
-    </Suspense>
+        </Routes>
+      </Suspense>
+    </>
   );
 }

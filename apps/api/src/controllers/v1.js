@@ -19,8 +19,15 @@ export function controllers(db, config) {
     rid = (req) => v.id(req.params.id);
   return {
     register: send((req) => {
-      v.shape(req.body, ['fullName', 'email', 'password']);
+      v.shape(
+        req.body,
+        ['fullName', 'email', 'password', 'invitationCode'],
+        ['fullName', 'email', 'password'],
+      );
       return auth.register({
+        ...(req.body.invitationCode !== undefined
+          ? { invitationCode: v.text(req.body.invitationCode, 64) }
+          : {}),
         fullName: v.text(req.body.fullName, 100),
         email: v.email(req.body.email),
         password: v.password(req.body.password),

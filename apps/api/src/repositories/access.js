@@ -1,3 +1,4 @@
+import { betaAccountAllowed } from '../security/beta-policy.js';
 import { ApiError } from '../validation/contracts.js';
 import { enrollmentRequired, enrollmentError } from '../security/mfa-policy.js';
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
@@ -19,7 +20,8 @@ export async function activeSession(db, hash) {
     s.revokedAt ||
     s.expiresAt <= new Date() ||
     (s.lastSeenAt ?? s.createdAt).getTime() + SESSION_IDLE_MS <= Date.now() ||
-    s.user.status !== 'active'
+    s.user.status !== 'active' ||
+    !betaAccountAllowed(s.userId)
   )
     throw unauthorized();
   const factor = await db.mfaFactor.findUnique({ where: { userId: s.userId } });

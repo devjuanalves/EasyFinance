@@ -49,10 +49,15 @@ export function createApiAuthService() {
       );
       return user;
     },
-    signUp: ({ fullName, email, password }) =>
+    signUp: ({ fullName, email, password, invitationCode }) =>
       api('/auth/register', {
         method: 'POST',
-        body: { fullName, email, password },
+        body: {
+          fullName,
+          email,
+          password,
+          ...(invitationCode ? { invitationCode } : {}),
+        },
       }),
     requestPasswordReset: (email) =>
       api('/auth/recovery', { method: 'POST', body: { email } }),

@@ -1,3 +1,7 @@
+import {
+  invitationAccount,
+  betaAccountAllowed,
+} from '../security/beta-policy.js';
 import { issueSession } from '../repositories/sessions.js';
 import { newPassword } from '../security/password-policy.js';
 import { securityEvent } from '../repositories/security-events.js';
@@ -13,12 +17,18 @@ import {
 export function authentication(db) {
   return {
     async register(input) {
+      const invitedId = invitationAccount(input.email, input.invitationCode);
       const passwordHash = await hashPassword(
         newPassword(input.password, input.email),
       );
       try {
         await db.user.create({
-          data: { email: input.email, fullName: input.fullName, passwordHash },
+          data: {
+            ...(invitedId ? { id: invitedId } : {}),
+            email: input.email,
+            fullName: input.fullName,
+            passwordHash,
+          },
         });
       } catch (e) {
         if (e.code !== 'P2002') throw e;
@@ -31,7 +41,7 @@ export function authentication(db) {
     async login(input, previousHash = null) {
       const user = await db.user.findUnique({ where: { email: input.email } });
       const ok = await verifyPassword(input.password, user?.passwordHash);
-      if (!ok || user.status !== 'active') {
+      if (!ok || user.status !== 'active' || !betaAccountAllowed(user.id)) {
         await securityEvent(db, 'login_failed', user?.id);
         throw new ApiError(
           401,
@@ -44,7 +54,8 @@ export function authentication(db) {
         const current = await tx.user.findUnique({ where: { id: user.id } });
         if (
           current.passwordHash !== user.passwordHash ||
-          current.status !== 'active'
+          current.status !== 'active' ||
+          !betaAccountAllowed(current.id)
         )
           throw unauthorized();
         const factor = await tx.mfaFactor.findUnique({

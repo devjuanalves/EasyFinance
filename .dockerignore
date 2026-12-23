@@ -25,6 +25,10 @@
 !database/prisma/**
 !database/scripts/
 !database/scripts/safety.js
+!scripts/
+!scripts/beta/
+!scripts/beta/release-check.js
+!scripts/beta/release-gate.js
 **/.env*
 **/*.pem
 **/*.key

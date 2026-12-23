@@ -111,11 +111,18 @@ function BrandPanel({ variant, openInfo }) {
           </div>
         )}
         <p className="brand-assurance">
-          <Icon name="shield" /> Local demo · No bank connection
+          <Icon name="shield" />{' '}
+          {API_MODE
+            ? 'Synthetic examples · No bank connection'
+            : 'Local demo · No bank connection'}
         </p>
       </div>
       <footer className="brand-footer">
-        <span>EasyFinance · Development preview</span>
+        <span>
+          {API_MODE
+            ? 'EasyFinance Private Beta'
+            : 'EasyFinance · Development preview'}
+        </span>
         <div>
           <button type="button" onClick={() => openInfo('Privacy Policy')}>
             Privacy
@@ -184,7 +191,7 @@ export default function AuthLayout({
             <p className="demo-notice">
               <Icon name="shield" />{' '}
               {API_MODE
-                ? 'Local API mode · Accounts persist in the development database'
+                ? 'Private beta · Accounts and records persist on this service'
                 : 'Development demo · No real accounts'}
             </p>
             <button
@@ -192,7 +199,7 @@ export default function AuthLayout({
               className="text-button demo-help"
               onClick={() => setTopic('Support')}
             >
-              {API_MODE ? 'Development support' : 'Demo sign-in details'}
+              {API_MODE ? 'Beta support' : 'Demo sign-in details'}
             </button>
           </footer>
         </main>

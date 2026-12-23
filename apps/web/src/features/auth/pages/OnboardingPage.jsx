@@ -88,7 +88,7 @@ export default function OnboardingPage() {
       footer={
         <p>
           {API_MODE
-            ? 'Setup is saved in the local development database.'
+            ? 'Setup is saved on this service. Use synthetic financial data only.'
             : 'Setup is saved only for this demo session.'}
         </p>
       }

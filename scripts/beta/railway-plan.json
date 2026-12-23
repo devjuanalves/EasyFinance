@@ -1,0 +1,41 @@
+{
+  "projectId": "e6809df6-5ac8-4345-9324-947335b12527",
+  "environmentId": "19104a2b-6bac-451f-a5da-94f6ea526430",
+  "environmentName": "beta",
+  "approvedUsageAlertUSD": 20,
+  "approvedUsageCapUSD": 30,
+  "web": {
+    "id": "2923bc31-8972-4e80-a0d1-0244563d3b29",
+    "dockerfile": "Dockerfile",
+    "target": "runtime",
+    "replicas": 1,
+    "readinessPath": "/api/ready",
+    "healthPath": "/api/health",
+    "githubRepository": "devjuanalves/EasyFinance",
+    "reviewBranch": "feat/beta-11b",
+    "automaticDeployments": false,
+    "requiresReviewedCommitAndPassingCI": true,
+    "url": "https://easyfinance-web-beta.up.railway.app",
+    "port": 3001,
+    "bindHost": "::",
+    "verifiedDeploymentId": "193c7247-b512-4a38-b580-9cfaa6192d3d"
+  },
+  "postgres": {
+    "id": "28250690-93ed-4528-90a9-aaa138dfbeb1",
+    "image": "ghcr.io/railwayapp-templates/postgres-ssl:18",
+    "volumeId": "e6d14bd5-15c3-41a7-b80f-2c8414ac7933",
+    "mountPath": "/var/lib/postgresql/data",
+    "database": "easyfinance_beta",
+    "publicTcpProxy": false,
+    "verifyCertificateAndHostname": true,
+    "dataDirectory": "/var/lib/postgresql/data/pgdata",
+    "observedImageDigest": "sha256:eb1082d44b9bbf8c47db97365e1cc5950c3f9a42bd208c8f9e618ae0b087b840"
+  },
+  "migration": {
+    "id": "8a214d43-579f-4243-bb0e-58476adfc66a",
+    "dockerfile": "Dockerfile",
+    "target": "migration",
+    "automaticDeployments": false,
+    "runOnlyAfterTargetAndBackupVerification": true
+  }
+}

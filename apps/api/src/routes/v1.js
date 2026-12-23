@@ -1,4 +1,5 @@
 import { mfaControllers } from '../controllers/mfa.js';
+import { publicBetaPolicy } from '../security/beta-policy.js';
 import { sessionControllers } from '../controllers/session-management.js';
 import { identityControllers } from '../controllers/identity.js';
 import { identityRate } from '../security/identity-rate.js';
@@ -45,6 +46,9 @@ export function v1Router(db, config, transport) {
     });
   const identity = identityControllers(db, config, transport),
     sharedRate = identityRate(db, config);
+  r.get('/auth/beta-policy', (_req, res) => {
+    res.set('Cache-Control', 'no-store').json({ data: publicBetaPolicy() });
+  });
   r.post('/auth/register', authRate, emailRate, sharedRate, c.register);
   r.post('/auth/login', authRate, emailRate, sharedRate, c.login);
   r.post('/auth/recovery', authRate, emailRate, sharedRate, identity.recovery);

@@ -1,0 +1,27 @@
+name: Beta availability
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: beta-availability
+  cancel-in-progress: false
+jobs:
+  availability:
+    # Owner must enable after review/push and configure GitHub failure notifications.
+    # Scheduled workflows run from the default branch, not merely the beta branch.
+    if: vars.BETA_MONITOR_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      BETA_MONITOR_ORIGIN: ${{ vars.BETA_MONITOR_ORIGIN || 'https://easyfinance-web-beta.up.railway.app' }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903
+        with:
+          node-version-file: .nvmrc
+      - run: node scripts/beta/check-availability.js

@@ -117,3 +117,9 @@ The additive `/auth/mfa` status and `/auth/mfa/{enroll,activate,cancel,recovery-
 ## Block 11A.3 — session management and policy
 
 `GET /api/v1/auth/sessions` returns owned active session UUID/createdAt/lastSeenAt/expiresAt/current metadata only. `POST /api/v1/auth/sessions/revoke` accepts scope `selected|others|all`, sessionId only for selected, currentPassword and code when MFA is enabled; fresh proofs, CSRF, strict shape, ownership and user-row transaction locking are enforced. Returns revoked count and signInAgain; current revocation clears the cookie. Existing `session_revoked` events are reused. Mandatory cohort/all policy returns `MFA_ENROLLMENT_REQUIRED` (403) for business access until enrolled; identity/session-management routes remain available. See [final security readiness](BLOCK11A3_FINAL_SECURITY_READINESS.md).
+
+## Block 11B beta access
+
+`GET /api/v1/auth/beta-policy` is public and no-store. Response data contains `enabled`, `name`, `supportEmail` and `privacyEmail`; contacts are null until explicitly verified by the operator. It never exposes cohort identities or invitation hashes.
+
+Registration accepts optional `invitationCode`; closed-beta mode requires a valid email-bound, unexpired code before account creation. Missing/invalid codes receive `403 INVITATION_REQUIRED`. The registry fixes account UUIDs and contains at most ten entries. Membership is checked on login and active sessions. No new financial endpoints or database tables were added. See [Block 11B](BLOCK11B_CLOSED_BETA.md).

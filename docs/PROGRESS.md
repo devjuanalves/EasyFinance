@@ -264,3 +264,11 @@ Block 11A.2 final local validation: **715 passing cases/workflows**, zero final 
 From clean `aad5505` on `feat/backend-11a-final-security`: implemented own-session management, optional cohort/all mandatory-MFA policy and corpus freshness/operator validation. No schema/migration/seed change. Docker high findings remain unresolved; no production corpus or hosted infrastructure is provisioned. [The final readiness report](BLOCK11A3_FINAL_SECURITY_READINESS.md) records exact validation and blocked release gates.
 
 Block 11A.3 final local validation: **729 passing cases/workflows**, zero final failures/skips (305 Vitest, 227 API, 31 database, 31 restored integrity, 14 offline, 35 operations, 9 infrastructure, 50 demo browser, 24 API browser, 2 HTTPS and 1 target guard). Both production builds, Docker runtime/migration validation, Prisma, lint/format and preservation passed. npm audit reports zero known npm vulnerabilities; nine high container findings remain unresolved. All 43 tables, existing migrations/seed and 49 assets are preserved. Production corpus approval and hosted controls remain pending; Gates A/B/C remain blocked. No commit, deployment or developer database modification.
+
+## Block 11B — closed synthetic-data beta
+
+Block 11B technical Railway deployment is live with an empty invitation registry. See [actual resources, checks and blockers](BLOCK11B_CLOSED_BETA.md). PostgreSQL 18.7, 43 application tables and five migrations were verified; external tester activation remains blocked.
+
+21 December operational follow-up: [hosted operations evidence](BLOCK11B_OPERATIONS_EVIDENCE.md) records a real encrypted hosted logical backup, isolated restoration, 44 matching public-table row snapshots and 31 passing restored financial tests. Native Railway backups were refused on the current plan; scheduled backups, alerts and tester prerequisites remain blocked. Live deployment/source provenance was checked without redeployment or live database writes.
+
+22 December: [Block 11B release/operations](BLOCK11B_RELEASE_OPERATIONS.md) adds locally reviewed release gating and backup automation. Hosted activation, independent R2 restore, alert delivery, corpus approval and custom-domain selection remain pending.

@@ -153,3 +153,11 @@ Login and Account security now support real API-mode TOTP challenges, enrollment
 ## Block 11A.3 — identity controls
 
 Account security provides owned-session inventory and fresh-proof revocation. Mandated unenrolled users are routed to enrollment while server business operations deny access; optional MFA behavior is preserved. No new screen or schema is introduced. See [final readiness](BLOCK11A3_FINAL_SECURITY_READINESS.md) for desktop/mobile evidence, corpus and hosted requirements.
+
+## Block 11B — closed synthetic-data beta
+
+Block 11B adds closed-beta invitation checks and truthful persistent-mode notices/contact states. Railway infrastructure is separate from the developer database. See [technical deployment evidence](BLOCK11B_CLOSED_BETA.md); contacts and corpus are pending and no external invitations are enabled.
+
+21 December operational follow-up: [hosted operations evidence](BLOCK11B_OPERATIONS_EVIDENCE.md) records a real encrypted hosted logical backup, isolated restoration, 44 matching public-table row snapshots and 31 passing restored financial tests. Native Railway backups were refused on the current plan; scheduled backups, alerts and tester prerequisites remain blocked. Live deployment/source provenance was checked without redeployment or live database writes.
+
+22 December: [Block 11B release/operations](BLOCK11B_RELEASE_OPERATIONS.md) adds locally reviewed release gating and backup automation. Hosted activation, independent R2 restore, alert delivery, corpus approval and custom-domain selection remain pending.

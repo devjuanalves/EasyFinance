@@ -1,3 +1,4 @@
+import { betaPolicy } from '../security/beta-policy.js';
 import { mfaPolicy } from '../security/mfa-policy.js';
 import { mfaCipher } from '../security/mfa.js';
 import { hostingConfig } from './hosting.js';
@@ -10,6 +11,7 @@ dotenv.config({
   quiet: true,
 });
 export function parseEnv(source = process.env) {
+  betaPolicy(source);
   const policy = mfaPolicy(source);
   if (policy.mode !== 'off' || source.MFA_KEY_ID || source.MFA_KEYS_JSON)
     mfaCipher(source);

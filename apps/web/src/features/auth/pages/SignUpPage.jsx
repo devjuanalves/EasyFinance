@@ -14,6 +14,7 @@ import { authService, AUTH_ENABLED } from '../services/authService.js';
 export default function SignUpPage() {
   const navigate = useNavigate();
   const [values, setValues] = useState({
+    invitationCode: '',
     fullName: '',
     email: '',
     password: '',
@@ -91,6 +92,17 @@ export default function SignUpPage() {
               error={errors.email}
               required
             />
+            {API_MODE && (
+              <InputField
+                label="Beta invitation code (if invited)"
+                name="invitationCode"
+                type="password"
+                autoComplete="off"
+                value={values.invitationCode}
+                onChange={update}
+                maxLength={64}
+              />
+            )}
             <PasswordField
               name="password"
               autoComplete="new-password"
@@ -124,7 +136,11 @@ export default function SignUpPage() {
                     errors.consent ? 'consent-error' : undefined
                   }
                 />
-                <span>I understand this is a demo.</span>
+                <span>
+                  {API_MODE
+                    ? 'I understand this beta permits synthetic financial data only.'
+                    : 'I understand this is a demo.'}
+                </span>
               </label>
               <p>
                 <button

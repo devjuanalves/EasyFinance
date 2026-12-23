@@ -1,3 +1,5 @@
+import { betaAccountAllowed } from '../security/beta-policy.js';
+import { ApiError } from '../validation/contracts.js';
 import { randomBytes } from 'node:crypto';
 import { tokenHash } from '../security/http.js';
 import { securityEvent } from './security-events.js';
@@ -10,6 +12,12 @@ export async function issueSession(
   previousHash = null,
   factorVersion = null,
 ) {
+  if (!betaAccountAllowed(user.id))
+    throw new ApiError(
+      401,
+      'UNAUTHENTICATED',
+      'Account access is unavailable.',
+    );
   if (previousHash) {
     const revoked = await tx.authSession.updateMany({
       where: { userId: user.id, tokenHash: previousHash, revokedAt: null },
