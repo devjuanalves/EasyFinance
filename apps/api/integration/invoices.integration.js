@@ -48,14 +48,20 @@ const clientBody = () => ({
   defaultCurrency: 'AUD',
   paymentTerms: '14',
 });
+// Anchor date-only fixtures once in UTC; never use local calendar arithmetic.
+const fixtureDay = new Date().toISOString().slice(0, 10);
+const fixtureDate = (days) =>
+  new Date(Date.parse(fixtureDay + 'T00:00:00.000Z') + days * 86400000)
+    .toISOString()
+    .slice(0, 10);
 const draft = () => ({
   id: randomUUID(),
   number: `INV-${randomUUID()}`,
   clientId: client.id,
   accountId: account.id,
   currency: 'AUD',
-  issuedDate: '2026-11-19',
-  dueDate: '2026-12-19',
+  issuedDate: fixtureDate(0),
+  dueDate: fixtureDate(30),
   paymentTerms: '30',
   items: [
     {
@@ -84,7 +90,7 @@ async function issue(row) {
 const pay = (amount = '5000') => ({
   idempotencyKey: randomUUID(),
   amountMinor: amount,
-  date: '2026-11-19',
+  date: fixtureDate(0),
   method: 'bank transfer',
   reference: 'Fictional receipt',
 });
@@ -215,6 +221,26 @@ test('partial and final payments reconcile history, ledger, summary and account 
     { version: 1, excluded: true },
   ).expect(409);
 });
+test('overdue unpaid and partial invoices retain outstanding balances; full payment takes precedence', async () => {
+  const r = await issue(
+    await create({
+      ...draft(),
+      issuedDate: fixtureDate(-31),
+      dueDate: fixtureDate(-1),
+    }),
+  );
+  assert.equal(r.status, 'overdue');
+  assert.equal(r.outstandingMinor, '15400');
+  const partial = await payment(r);
+  assert.equal(partial.status, 200);
+  assert.equal(partial.body.data.invoice.status, 'overdue');
+  assert.equal(partial.body.data.invoice.paidMinor, '5000');
+  assert.equal(partial.body.data.invoice.outstandingMinor, '10400');
+  const final = await payment(r, pay('10400'));
+  assert.equal(final.status, 200);
+  assert.equal(final.body.data.invoice.status, 'paid');
+  assert.equal(final.body.data.invoice.outstandingMinor, '0');
+});
 test('duplicate payment key returns original outcome, changed amount conflicts', async () => {
   const r = await issue(await create()),
     b = pay(),
@@ -258,7 +284,7 @@ test('existing income receipt reused across invoices without duplicate income', 
         id: randomUUID(),
         accountId: account.id,
         currency: 'AUD',
-        date: '2026-11-19',
+        date: fixtureDate(0),
         description: 'Advance',
         type: 'income',
         amountMinor: '10000',
@@ -456,7 +482,7 @@ test('foreign clients and mismatched existing receipts are rejected', async () =
       id: randomUUID(),
       accountId: account.id,
       currency: 'AUD',
-      date: '2026-11-19',
+      date: fixtureDate(0),
       description: 'Excluded receipt',
       type: 'income',
       amountMinor: '1000',
@@ -483,7 +509,7 @@ test('database conflict after receipt insertion rolls back the entire command', 
       id: randomUUID(),
       accountId: account.id,
       currency: 'AUD',
-      date: '2026-11-19',
+      date: fixtureDate(0),
       description: 'Legacy unallocated receipt',
       type: 'income',
       amountMinor: '1000',
@@ -493,7 +519,7 @@ test('database conflict after receipt insertion rolls back the entire command', 
     data: {
       workspaceId: wid,
       currency: 'AUD',
-      paidAt: new Date('2026-11-19'),
+      paidAt: new Date(fixtureDate(0) + 'T00:00:00.000Z'),
       amountMinor: 1000n,
       method: 'bank',
       transactionId: receipt.id,
@@ -531,7 +557,7 @@ test('client-filtered receipts attribute shared bank allocations without duplica
       id: randomUUID(),
       accountId: account.id,
       currency: 'AUD',
-      date: '2026-11-19',
+      date: fixtureDate(0),
       description: 'Shared client advance',
       type: 'income',
       amountMinor: '10000',
@@ -564,8 +590,8 @@ test('client-filtered receipts attribute shared bank allocations without duplica
       expected,
     );
     assert.equal(
-      (await call(owner, 'get', path + '&start=2026-11-20').expect(200)).body
-        .data.receivedMinor,
+      (await call(owner, 'get', path + '&start=' + fixtureDate(1)).expect(200))
+        .body.data.receivedMinor,
       '0',
     );
     assert.equal(
