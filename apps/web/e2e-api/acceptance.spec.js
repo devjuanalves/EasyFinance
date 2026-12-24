@@ -3,8 +3,25 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import pg from 'pg';
 import { assessmentTarget } from '../../../scripts/security/target.js';
+import { authDiagnostics } from '../e2e-support/auth-diagnostics.js';
 
 test.use({ timezoneId: 'Australia/Sydney' });
+const diagnostics = new WeakMap();
+test.beforeEach(async ({ page }) => {
+  diagnostics.set(page, authDiagnostics(page));
+});
+test.afterEach(async ({ page }) => {
+  const snapshot = diagnostics.get(page);
+  if (snapshot) {
+    try {
+      console.log(JSON.stringify(await snapshot()));
+    } catch {
+      console.log(
+        JSON.stringify({ event: 'acceptance_auth_diagnostics_unavailable' }),
+      );
+    }
+  }
+});
 
 test('acceptance: exact dated cash survives logout/login and matches PostgreSQL', async ({
   page,
